@@ -105,9 +105,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryOrange.withOpacity(
-                                  0.15,
-                                ),
+                                color: AppColors.primaryOrange.withValues(alpha: 0.15),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -147,9 +145,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryOrange.withOpacity(
-                                    0.2,
-                                  ),
+                                  color: AppColors.primaryOrange.withValues(alpha: 0.2),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Text(

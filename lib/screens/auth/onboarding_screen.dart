@@ -87,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Container(
                           padding: const EdgeInsets.all(32),
                           decoration: BoxDecoration(
-                            color: AppColors.primaryOrange.withOpacity(0.15),
+                            color: AppColors.primaryOrange.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../app_colours.dart';
 import '../../providers/booking_provider.dart';
+import 'notification_detail_screen.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -65,6 +66,18 @@ class NotificationsScreen extends StatelessWidget {
                         fontSize: 14,
                       ),
                     ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NotificationDetailScreen(
+                            title: notifications[index],
+                            message: notifications[index],
+                            date: 'Today',
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },

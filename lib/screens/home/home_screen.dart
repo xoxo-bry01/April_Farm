@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../app_colours.dart';
+import '../../models/booking.dart';
 import '../booking/booking_service_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
 import 'offer_details_screen.dart';
@@ -221,18 +222,21 @@ class HomeScreen extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const BookingDetailScreen(
-                              bookingData: {
-                                'id': 'AF-20250521',
-                                'service_name': 'Private Lesson',
-                                'booking_date': '21 May 2025',
-                                'booking_time': '2:00 PM',
-                                'status': 'Confirmed',
-                                'horse_name': 'Thunder',
-                                'instructor': 'Olivia',
-                                'price': '45.00',
-                                'notes': 'Private lesson with Olivia.',
-                              },
+                            // Demo card (hard-coded, not a real tblBooking
+                            // row): the detail screen takes a Booking, so
+                            // the card's values are mapped onto one. Its
+                            // Cancel button will fail against tblBooking,
+                            // exactly as the old hard-coded map did.
+                            builder: (_) => BookingDetailScreen(
+                              booking: Booking(
+                                bookingId: 'AF-20250521',
+                                status: 'Confirmed',
+                                numberOfPeople: 1,
+                                confirmedDate: DateTime(2025, 5, 21),
+                                sessionOrEventName: 'Private Lesson',
+                                sessionOrEventDate: DateTime(2025, 5, 21),
+                                sessionOrEventTime: '2:00 PM',
+                              ),
                             ),
                           ),
                         );

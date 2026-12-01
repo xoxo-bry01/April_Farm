@@ -124,10 +124,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Something went wrong. Please try again.',
-          ),
+        SnackBar(
+          content: Text(error.toString()),
         ),
       );
     } finally {

@@ -5,20 +5,24 @@ import 'booking_confirmation_screen.dart';
 class BookingDetailsScreen extends StatefulWidget {
   final String serviceTitle;
 
-  const BookingDetailsScreen({super.key, required this.serviceTitle});
+  /// Time slot picked on the previous screen, e.g. '09:30 AM - 10:30 AM'.
+  final String selectedSlot;
+
+  const BookingDetailsScreen({
+    super.key,
+    required this.serviceTitle,
+    required this.selectedSlot,
+  });
 
   @override
   State<BookingDetailsScreen> createState() => _BookingDetailsScreenState();
 }
 
 class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
-  int _selectedTimeIndex = 0;
-  final List<String> _timeSlots = [
-    '09:00 AM',
-    '11:00 AM',
-    '02:00 PM',
-    '04:00 PM',
-  ];
+  // tblBooking.NumberOfPeople is NOT NULL, and the flow never asked for
+  // it before, so it is collected here. Capped at 10 in the UI; there is
+  // no capacity column on tblBooking itself.
+  int _numberOfPeople = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Select Time Slot',
+              'Your Booking',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
@@ -49,40 +53,93 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: List.generate(_timeSlots.length, (index) {
-                final isSelected = _selectedTimeIndex == index;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedTimeIndex = index;
-                    });
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primaryOrange
-                          : AppColors.cardSurface,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _timeSlots[index],
-                      style: TextStyle(
-                        color: isSelected
-                            ? Colors.white
-                            : AppColors.textPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.cardSurface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.access_time_outlined,
+                    color: AppColors.primaryOrange,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    widget.selectedSlot,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                );
-              }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'Number of People',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.cardSurface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'People',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: AppColors.primaryOrange,
+                        ),
+                        onPressed: _numberOfPeople > 1
+                            ? () => setState(() => _numberOfPeople--)
+                            : null,
+                      ),
+                      Text(
+                        '$_numberOfPeople',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.add_circle_outline,
+                          color: AppColors.primaryOrange,
+                        ),
+                        onPressed: _numberOfPeople < 10
+                            ? () => setState(() => _numberOfPeople++)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const Spacer(),
             SizedBox(
@@ -101,6 +158,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     MaterialPageRoute(
                       builder: (context) => BookingConfirmationScreen(
                         serviceTitle: widget.serviceTitle,
+                        timeSlot: widget.selectedSlot,
+                        numberOfPeople: _numberOfPeople,
                       ),
                     ),
                   );

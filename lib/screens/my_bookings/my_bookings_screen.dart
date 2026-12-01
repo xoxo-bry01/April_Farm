@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
+import '../../models/booking.dart';
 import 'booking_detail_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isLoading = true;
-  List<Map<String, dynamic>> _allBookings = [];
+  List<Booking> _allBookings = [];
 
   @override
   void initState() {
@@ -37,15 +38,22 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       final user = Supabase.instance.client.auth.currentUser;
       if (user != null) {
         final response = await Supabase.instance.client
-            .from('bookings')
+            .from('tblBooking')
             .select()
-            .eq('user_id', user.id)
-            .order('booking_date', ascending: false);
+            .eq('UserID', user.id)
+            .order('ConfirmedDate', ascending: false);
+
+        final bookings = List<Map<String, dynamic>>.from(response)
+            .map(Booking.fromJson)
+            .toList();
+
+        final resolved = <Booking>[];
+        for (final booking in bookings) {
+          resolved.add(await Booking.resolveDisplayInfo(booking));
+        }
 
         if (mounted) {
-          setState(() {
-            _allBookings = List<Map<String, dynamic>>.from(response);
-          });
+          setState(() => _allBookings = resolved);
         }
       }
     } catch (error) {
@@ -63,19 +71,69 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     }
   }
 
-  List<Map<String, dynamic>> _filterBookings(bool isUpcoming) {
-    final now = DateTime.now();
+  /// Upcoming / Past is based on the linked session or event date when the
+  /// booking has one. Bookings with no linked session/event have no
+  /// scheduled date in tblBooking, so a live (not cancelled) booking is
+  /// shown under Upcoming until it is linked to a dated session/event.
+  List<Booking> _filterBookings(bool isUpcoming) {
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
     return _allBookings.where((booking) {
-      final bookingDate =
-          DateTime.tryParse(booking['booking_date'] ?? '') ?? now;
+      final isCancelled = booking.status.toLowerCase() == 'cancelled';
+      final sessionDate = booking.sessionOrEventDate;
       if (isUpcoming) {
-        return bookingDate.isAfter(now) ||
-            bookingDate
-                .isAtSameMomentAs(DateTime(now.year, now.month, now.day));
+        if (isCancelled) return false;
+        if (sessionDate == null) return true;
+        final day = DateTime(
+          sessionDate.year,
+          sessionDate.month,
+          sessionDate.day,
+        );
+        return !day.isBefore(today);
       } else {
-        return bookingDate.isBefore(DateTime(now.year, now.month, now.day));
+        if (isCancelled) return true;
+        if (sessionDate == null) return false;
+        final day = DateTime(
+          sessionDate.year,
+          sessionDate.month,
+          sessionDate.day,
+        );
+        return day.isBefore(today);
       }
     }).toList();
+  }
+
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _formatDate(DateTime date) {
+    return '${date.day} ${_months[date.month - 1]} ${date.year}';
+  }
+
+  /// Date line for a booking: the linked session/event date and time when
+  /// there is one, otherwise when the booking was made.
+  String _dateLine(Booking booking) {
+    if (booking.sessionOrEventDate != null) {
+      final date = _formatDate(booking.sessionOrEventDate!);
+      final time = booking.sessionOrEventTime;
+      return time != null ? '$date at $time' : date;
+    }
+    return 'Booked on ${_formatDate(booking.confirmedDate)}';
   }
 
   @override
@@ -120,7 +178,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     );
   }
 
-  Widget _buildBookingList(List<Map<String, dynamic>> bookings,
+  Widget _buildBookingList(List<Booking> bookings,
       {required bool isUpcoming}) {
     if (bookings.isEmpty) {
       return RefreshIndicator(
@@ -176,12 +234,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
         padding: const EdgeInsets.all(16),
         itemCount: bookings.length,
         itemBuilder: (context, index) {
-          final item = bookings[index];
-          final String title = item['service_name'] ?? 'Livery Booking';
-          final String date = item['booking_date'] ?? 'N/A';
-          final String time = item['booking_time'] ?? '';
-          final String status = item['status'] ?? 'Confirmed';
-          final String horse = item['horse_name'] ?? 'Unassigned';
+          final booking = bookings[index];
 
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -196,7 +249,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      title,
+                      booking.displayTitle,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
@@ -205,7 +258,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  _buildStatusChip(status),
+                  _buildStatusChip(booking.status),
                 ],
               ),
               subtitle: Padding(
@@ -221,11 +274,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                           color: AppColors.textSecondary,
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          '$date ${time.isNotEmpty ? "at $time" : ""}',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
+                        Expanded(
+                          child: Text(
+                            _dateLine(booking),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
@@ -234,13 +289,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                     Row(
                       children: [
                         const Icon(
-                          Icons.pets_outlined,
+                          Icons.groups_outlined,
                           size: 16,
                           color: AppColors.textSecondary,
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'Horse: $horse',
+                          'Guests: ${booking.numberOfPeople}',
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
@@ -259,7 +314,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => BookingDetailScreen(bookingData: item),
+                    builder: (_) => BookingDetailScreen(booking: booking),
                   ),
                 ).then((_) => _fetchBookings());
               },

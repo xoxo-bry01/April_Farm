@@ -119,6 +119,7 @@ class _TimeSlotSelectionScreenState extends State<TimeSlotSelectionScreen> {
                     MaterialPageRoute(
                       builder: (context) => BookingDetailsScreen(
                         serviceTitle: widget.serviceTitle,
+                        selectedSlot: _slots[_selectedSlotIndex],
                       ),
                     ),
                   );

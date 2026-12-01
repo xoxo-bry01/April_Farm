@@ -76,5 +76,5 @@ For a local browser run, use `flutter run -d chrome` instead of `web-server` whe
 Supabase is configured in `lib/main.dart`. You will need the correct Supabase project URL and publishable key for your own setup.
 
 ## Notes
-- Bookings are currently managed in memory by `BookingProvider`. The `Booking` model already has `fromJson` and `toJson` ready for Supabase persistence.
+- Customer bookings are saved to Supabase `tblBooking` by `BookingProvider.addCustomerBooking` (UserID, SessionID/EventID, NumberOfPeople, Status, ConfirmedDate, ExternalName). My Bookings reads them back from `tblBooking`; bookings are not yet linked to a session/event because no session or event rows exist in Supabase yet, so the booked service name and date/time are not stored on the booking row.
 - This project is in active development for a presentation to the April Farm owner on Friday 4 December 2026.

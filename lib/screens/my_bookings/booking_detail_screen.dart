@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
 
 import '../../app_colours.dart';
+import '../../models/booking.dart';
+import '../../providers/booking_provider.dart';
 
 class BookingDetailScreen extends StatefulWidget {
-  final Map<String, dynamic> bookingData;
+  final Booking booking;
 
   const BookingDetailScreen({
     super.key,
-    required this.bookingData,
+    required this.booking,
   });
 
   @override
@@ -53,25 +55,32 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
 
     if (confirm != true) return;
 
+    final bookingId = widget.booking.bookingId;
+    if (bookingId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This booking cannot be cancelled.'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isCancelling = true);
 
     try {
-      final bookingId = widget.bookingData['id'];
-      if (bookingId != null) {
-        await Supabase.instance.client
-            .from('bookings')
-            .update({'status': 'Cancelled'}).eq('id', bookingId);
+      // Updates tblBooking.Status to 'Cancelled' via the provider.
+      await context.read<BookingProvider>().cancelBooking(bookingId);
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Booking has been cancelled.'),
-          ),
-        );
-        Navigator.pop(context);
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Booking has been cancelled.'),
+        ),
+      );
+      Navigator.pop(context);
     } catch (error) {
+      debugPrint('Failed to cancel booking $bookingId: $error');
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -86,20 +95,42 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     }
   }
 
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String _formatDate(DateTime date) {
+    return '${date.day} ${_months[date.month - 1]} ${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final String title = widget.bookingData['service_name'] ?? 'Livery Booking';
-    final String date = widget.bookingData['booking_date'] ?? 'N/A';
-    final String time = widget.bookingData['booking_time'] ?? 'N/A';
-    final String status = widget.bookingData['status'] ?? 'Confirmed';
-    final String horse = widget.bookingData['horse_name'] ?? 'Unassigned';
-    final String price = widget.bookingData['price'] != null
-        ? '£${widget.bookingData['price']}'
-        : 'N/A';
-    final String notes =
-        widget.bookingData['notes'] ?? 'No extra notes provided.';
-    final String reference = widget.bookingData['id']?.toString() ??
-        'AF-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final booking = widget.booking;
+    final status = booking.status;
+    // tblBooking has no service name, horse, price or notes column, so the
+    // title comes from the linked session/event when there is one.
+    final String title = booking.displayTitle;
+    final String date = booking.sessionOrEventDate != null
+        ? _formatDate(booking.sessionOrEventDate!)
+        : 'Not set yet';
+    final String time = booking.sessionOrEventTime ?? 'Not set yet';
+    final String reference = booking.bookingId != null
+        ? booking.bookingId!.substring(
+            0,
+            booking.bookingId!.length > 8 ? 8 : booking.bookingId!.length,
+          )
+        : 'AF-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
 
     final bool isCancelled = status.toLowerCase() == 'cancelled';
 
@@ -162,7 +193,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      price,
+                      'Guests: ${booking.numberOfPeople}',
                       style: const TextStyle(
                         color: AppColors.primaryOrange,
                         fontSize: 18,
@@ -207,41 +238,17 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     ),
                     const Divider(color: AppColors.background, height: 1),
                     _buildDetailRow(
-                      icon: Icons.pets_outlined,
-                      label: 'Assigned Horse',
-                      value: horse,
+                      icon: Icons.groups_outlined,
+                      label: 'Guests',
+                      value: '${booking.numberOfPeople}',
+                    ),
+                    const Divider(color: AppColors.background, height: 1),
+                    _buildDetailRow(
+                      icon: Icons.check_circle_outlined,
+                      label: 'Booked On',
+                      value: _formatDate(booking.confirmedDate),
                     ),
                   ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              const Text(
-                'Notes & Special Instructions',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  notes,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
                 ),
               ),
 

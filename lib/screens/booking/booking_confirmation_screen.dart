@@ -1,11 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../app_colours.dart';
+import '../../providers/booking_provider.dart';
 import 'booking_success_screen.dart';
 
-class BookingConfirmationScreen extends StatelessWidget {
+class BookingConfirmationScreen extends StatefulWidget {
   final String serviceTitle;
 
-  const BookingConfirmationScreen({super.key, required this.serviceTitle});
+  /// Time slot picked earlier in the flow, e.g. '09:30 AM - 10:30 AM'.
+  final String timeSlot;
+
+  /// Saved as tblBooking.NumberOfPeople.
+  final int numberOfPeople;
+
+  const BookingConfirmationScreen({
+    super.key,
+    required this.serviceTitle,
+    this.timeSlot = '09:30 AM - 10:30 AM',
+    this.numberOfPeople = 1,
+  });
+
+  @override
+  State<BookingConfirmationScreen> createState() =>
+      _BookingConfirmationScreenState();
+}
+
+class _BookingConfirmationScreenState
+    extends State<BookingConfirmationScreen> {
+  bool _isConfirming = false;
+
+  /// Saves the booking to tblBooking. Only navigates to the success
+  /// screen when the insert actually succeeds; on failure a SnackBar is
+  /// shown and the user stays here to try again.
+  Future<void> _confirmBooking() async {
+    if (_isConfirming) return;
+    setState(() => _isConfirming = true);
+
+    try {
+      await context.read<BookingProvider>().addCustomerBooking(
+            numberOfPeople: widget.numberOfPeople,
+          );
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const BookingSuccessScreen(),
+        ),
+        (route) => route.isFirst,
+      );
+    } catch (e) {
+      debugPrint('Failed to save booking to tblBooking: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save your booking. Please check your connection and try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isConfirming = false);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +100,7 @@ class BookingConfirmationScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    serviceTitle,
+                    widget.serviceTitle,
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 18,
@@ -51,7 +110,12 @@ class BookingConfirmationScreen extends StatelessWidget {
                   const Divider(color: AppColors.textSecondary, height: 24),
                   _buildSummaryRow('Date', 'Tomorrow, 15 Sep'),
                   const SizedBox(height: 10),
-                  _buildSummaryRow('Time Slot', '09:30 AM - 10:30 AM'),
+                  _buildSummaryRow('Time Slot', widget.timeSlot),
+                  const SizedBox(height: 10),
+                  _buildSummaryRow(
+                    'Guests',
+                    '${widget.numberOfPeople}',
+                  ),
                   const SizedBox(height: 10),
                   _buildSummaryRow('Location', 'Main Outdoor Arena'),
                   const SizedBox(height: 10),
@@ -74,23 +138,24 @@ class BookingConfirmationScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const BookingSuccessScreen(),
-                    ),
-                    (route) => route.isFirst,
-                  );
-                },
-                child: const Text(
-                  'Confirm & Pay',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                onPressed: _isConfirming ? null : _confirmBooking,
+                child: _isConfirming
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Confirm & Pay',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ],

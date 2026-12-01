@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app_colours.dart';
 import '../../providers/booking_provider.dart';
+import 'package:provider/provider.dart';
 import 'booking_success_screen.dart';
 
 class BookingConfirmationScreen extends StatefulWidget {

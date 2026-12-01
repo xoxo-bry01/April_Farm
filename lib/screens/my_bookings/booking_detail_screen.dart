@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
+import 'package:provider/provider.dart';
 import '../../app_colours.dart';
 import '../../models/booking.dart';
 import '../../providers/booking_provider.dart';

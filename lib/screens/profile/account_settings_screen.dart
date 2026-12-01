@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app_colours.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
@@ -115,7 +115,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                 child: Column(
                   children: [
                     SwitchListTile(
-                      activeColor: AppColors.primaryOrange,
+                      activeThumbColor: AppColors.primaryOrange,
                       title: const Text(
                         'Push Notifications',
                         style: TextStyle(
@@ -137,7 +137,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     ),
                     const Divider(color: Colors.white10, height: 1),
                     SwitchListTile(
-                      activeColor: AppColors.primaryOrange,
+                      activeThumbColor: AppColors.primaryOrange,
                       title: const Text(
                         'Email Updates',
                         style: TextStyle(
@@ -159,7 +159,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     ),
                     const Divider(color: Colors.white10, height: 1),
                     SwitchListTile(
-                      activeColor: AppColors.primaryOrange,
+                      activeThumbColor: AppColors.primaryOrange,
                       title: const Text(
                         'SMS Reminders',
                         style: TextStyle(

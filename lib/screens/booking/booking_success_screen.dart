@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app_colours.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
@@ -18,7 +18,7 @@ class BookingSuccessScreen extends StatelessWidget {
               width: 100,
               height: 100,
               decoration: BoxDecoration(
-                color: AppColors.primaryOrange.withOpacity(0.15),
+                color: AppColors.primaryOrange.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
               child: const Icon(

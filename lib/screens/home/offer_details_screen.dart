@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app_colours.dart';
 import '../booking/booking_service_screen.dart';
 
@@ -37,7 +37,7 @@ class OfferDetailsScreen extends StatelessWidget {
                   color: AppColors.cardSurface,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppColors.primaryOrange.withOpacity(0.4),
+                    color: AppColors.primaryOrange.withValues(alpha: 0.4),
                   ),
                 ),
                 child: const Column(

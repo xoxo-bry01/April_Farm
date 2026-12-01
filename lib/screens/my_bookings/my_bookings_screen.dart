@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
@@ -276,19 +276,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
 
     switch (status.toLowerCase()) {
       case 'confirmed':
-        chipColor = Colors.green.withOpacity(0.15);
+        chipColor = Colors.green.withValues(alpha: 0.15);
         textColor = Colors.green;
         break;
       case 'pending':
-        chipColor = Colors.orange.withOpacity(0.15);
+        chipColor = Colors.orange.withValues(alpha: 0.15);
         textColor = Colors.orange;
         break;
       case 'cancelled':
-        chipColor = Colors.red.withOpacity(0.15);
+        chipColor = Colors.red.withValues(alpha: 0.15);
         textColor = Colors.red;
         break;
       default:
-        chipColor = AppColors.primaryOrange.withOpacity(0.15);
+        chipColor = AppColors.primaryOrange.withValues(alpha: 0.15);
         textColor = AppColors.primaryOrange;
     }
 

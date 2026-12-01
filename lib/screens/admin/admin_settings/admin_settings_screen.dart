@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 import 'app_settings_screen.dart';
 import 'business_profile_screen.dart';
@@ -71,7 +71,7 @@ class AdminSettingsScreen extends StatelessWidget {
         leading: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppColors.primaryOrange.withOpacity(0.15),
+            color: AppColors.primaryOrange.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: AppColors.primaryOrange, size: 22),

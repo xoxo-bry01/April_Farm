@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 import 'add_available_slot_screen.dart';
 
@@ -71,7 +71,7 @@ class _ManageAvailabilityScreenState extends State<ManageAvailabilityScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: SwitchListTile(
-                        activeColor: AppColors.primaryOrange,
+                        activeThumbColor: AppColors.primaryOrange,
                         title: Text(
                           time,
                           style: const TextStyle(

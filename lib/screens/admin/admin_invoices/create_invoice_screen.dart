@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 import 'add_invoice_item_screen.dart';
 
@@ -33,7 +33,7 @@ class CreateInvoiceScreen extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Customer Name',
                 hintStyle: TextStyle(
-                  color: AppColors.textSecondary.withOpacity(0.5),
+                  color: AppColors.textSecondary.withValues(alpha: 0.5),
                 ),
                 filled: true,
                 fillColor: AppColors.cardSurface,

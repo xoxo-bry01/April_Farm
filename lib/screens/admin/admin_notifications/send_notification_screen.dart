@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 
 class SendNotificationScreen extends StatelessWidget {
@@ -32,7 +32,7 @@ class SendNotificationScreen extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Notification Title',
                 hintStyle: TextStyle(
-                  color: AppColors.textSecondary.withOpacity(0.5),
+                  color: AppColors.textSecondary.withValues(alpha: 0.5),
                 ),
                 filled: true,
                 fillColor: AppColors.cardSurface,
@@ -49,7 +49,7 @@ class SendNotificationScreen extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Write message here...',
                 hintStyle: TextStyle(
-                  color: AppColors.textSecondary.withOpacity(0.5),
+                  color: AppColors.textSecondary.withValues(alpha: 0.5),
                 ),
                 filled: true,
                 fillColor: AppColors.cardSurface,

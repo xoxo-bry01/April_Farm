@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 import 'arena_diary_daily_view.dart';
 import 'arena_diary_weekly_view.dart';

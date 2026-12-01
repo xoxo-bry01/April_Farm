@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app_colours.dart';
 
 class AppSettingsScreen extends StatefulWidget {
@@ -74,7 +74,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
       ),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        activeColor: AppColors.primaryOrange,
+        activeThumbColor: AppColors.primaryOrange,
         title: Text(
           title,
           style: const TextStyle(

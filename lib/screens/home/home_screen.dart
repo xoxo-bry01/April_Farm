@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../app_colours.dart';
 import '../booking/booking_service_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
@@ -48,7 +48,7 @@ class HomeScreen extends StatelessWidget {
                     color: AppColors.cardSurface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColors.primaryOrange.withOpacity(0.3),
+                      color: AppColors.primaryOrange.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(

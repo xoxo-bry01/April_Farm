@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -96,6 +97,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
+      // Convert date from DD/MM/YYYY to YYYY-MM-DD
+      final dobParts = _dobController.text.trim().split('/');
+
+      if (dobParts.length != 3) {
+        throw const FormatException('Invalid date of birth.');
+      }
+
+      final String dateOfBirth =
+          '${dobParts[2]}-${dobParts[1]}-${dobParts[0]}';
+
+      // Create the Supabase authentication account
       final response =
           await Supabase.instance.client.auth.signUp(
         email: _emailController.text.trim(),
@@ -104,6 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           'first_name': _firstNameController.text.trim(),
           'surname': _lastNameController.text.trim(),
           'telephone': _phoneController.text.trim(),
+          'date_of_birth': dateOfBirth,
         },
       );
 
@@ -113,7 +126,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const EmailVerificationScreen(),
+            builder: (context) =>
+                const EmailVerificationScreen(),
           ),
         );
       }
@@ -129,10 +143,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Something went wrong. Please try again.',
-          ),
+        SnackBar(
+          content: Text(error.toString()),
         ),
       );
     } finally {
@@ -148,7 +160,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
@@ -160,7 +171,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),

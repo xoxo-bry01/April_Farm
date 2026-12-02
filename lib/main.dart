@@ -41,7 +41,7 @@ class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   Future<Widget> _getDestinationScreen(String userId) async {
-    const adminUserTypeId = '685ea14a-cfe4-40c9-9824-709559fd220b';
+    const adminUserTypeId = '2d8f2149-ebc6-4f37-8779-fa989d3b71f9';
 
     try {
       final response = await Supabase.instance.client

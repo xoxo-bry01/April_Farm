@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../../app_colours.dart';
 import 'notification_history_screen.dart';
 import 'send_notification_screen.dart';

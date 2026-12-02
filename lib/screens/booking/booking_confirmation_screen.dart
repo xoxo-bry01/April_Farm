@@ -53,9 +53,9 @@ class _BookingConfirmationScreenState
       debugPrint('Failed to save booking to tblBooking: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Could not save your booking. Please check your connection and try again.',
+            'Could not save your booking: $e',
           ),
         ),
       );

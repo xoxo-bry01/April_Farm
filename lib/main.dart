@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_colours.dart';
@@ -41,7 +41,7 @@ class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
   Future<Widget> _getDestinationScreen(String userId) async {
-    const adminUserTypeId = '76acea62-0282-4d95-9df3-42dba48f1102';
+    const adminUserTypeId = '685ea14a-cfe4-40c9-9824-709559fd220b';
 
     try {
       final response = await Supabase.instance.client

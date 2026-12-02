@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../../app_colours.dart';
 import 'block_date_time_screen.dart';
 import 'manage_availability_screen.dart';

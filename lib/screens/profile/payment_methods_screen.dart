@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../app_colours.dart';
 import 'add_payment_method_screen.dart';
 
@@ -147,8 +147,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryOrange.withOpacity(
-                                    0.2,
+                                  color: AppColors.primaryOrange.withValues(
+                                    alpha: 0.2,
                                   ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),

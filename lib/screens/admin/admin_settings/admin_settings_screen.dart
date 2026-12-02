@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import '../../../app_colours.dart';
 import 'app_settings_screen.dart';
 import 'business_profile_screen.dart';

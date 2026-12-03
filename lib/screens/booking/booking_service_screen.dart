@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../app_colours.dart';
+import 'events_screen.dart';
 import 'service_details_screen.dart';
 
 class BookingServiceScreen extends StatelessWidget {
@@ -40,20 +42,22 @@ class BookingServiceScreen extends StatelessWidget {
             icon: Icons.person_outline,
           ),
           const SizedBox(height: 12),
+          // Clinics, Youngstars Club and other events are uploaded by the
+          // owner and read from the database, so they are not hard-coded here.
           _buildServiceCard(
             context,
-            title: 'Group Clinics',
-            subtitle: 'Showjumping & dressage group workshops',
-            price: 'From £30/session',
-            icon: Icons.groups_outlined,
-          ),
-          const SizedBox(height: 12),
-          _buildServiceCard(
-            context,
-            title: 'Youngstars Club',
-            subtitle: 'Junior equestrian development and pony care',
-            price: 'From £20/session',
-            icon: Icons.child_care_outlined,
+            title: 'Events & Clinics',
+            subtitle: 'Clinics, Youngstars Club and special events at April Farm',
+            price: 'Prices vary by event',
+            icon: Icons.event_outlined,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EventTypesScreen(),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -66,21 +70,23 @@ class BookingServiceScreen extends StatelessWidget {
     required String subtitle,
     required String price,
     required IconData icon,
+    VoidCallback? onTap,
   }) {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ServiceDetailsScreen(
-              serviceTitle: title,
-              price: price,
-              description:
-                  'Enjoy exclusive access to our premier facility at April Farm.',
-            ),
-          ),
-        );
-      },
+      onTap: onTap ??
+          () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ServiceDetailsScreen(
+                  serviceTitle: title,
+                  price: price,
+                  description:
+                      'Enjoy exclusive access to our premier facility at April Farm.',
+                ),
+              ),
+            );
+          },
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

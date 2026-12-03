@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../../app_colours.dart';
+import 'add_event_screen.dart';
+
+const List<String> _fullWeekdays = [
+  'Monday', 'Tuesday', 'Wednesday', 'Thursday',
+  'Friday', 'Saturday', 'Sunday',
+];
+const List<String> _fullMonths = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 class AdminDashboardScreen extends StatelessWidget {
   const AdminDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final todayText =
+        '${_fullWeekdays[now.weekday - 1]}, ${now.day} ${_fullMonths[now.month - 1]} ${now.year}';
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -43,9 +57,12 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Wednesday, 21 May 2025',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            Text(
+              todayText,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -97,6 +114,19 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
+                  _buildActionTile(
+                    icon: Icons.event_available_outlined,
+                    title: 'Add Event',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddEventScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(color: AppColors.background, height: 1),
                   _buildActionTile(
                     icon: Icons.add,
                     title: 'Add Booking',

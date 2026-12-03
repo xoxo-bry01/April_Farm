@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../app_colours.dart';
 import '../main_navigation_screen.dart';
+import '../admin/admin_navigation_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+
+// The UserTypeID of "Admin" in tblUserType.
+const String _adminUserTypeId = '2d8f2149-ebc6-4f37-8779-fa989d3b71f9';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,7 +18,6 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
-
   final TextEditingController _passwordController = TextEditingController();
 
   bool _isPasswordObscured = true;
@@ -54,16 +56,29 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (response.user != null) {
+        // Look up this user's role so admins go to the admin side.
+        final profile = await Supabase.instance.client
+            .from('tblUser')
+            .select('UserTypeID')
+            .eq('UserID', response.user!.id)
+            .maybeSingle();
+
+        if (!mounted) return;
+
+        final isAdmin =
+            profile != null && profile['UserTypeID'] == _adminUserTypeId;
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => const MainNavigationScreen(),
+            builder: (_) => isAdmin
+                ? const AdminNavigationScreen()
+                : const MainNavigationScreen(),
           ),
         );
       }
     } on AuthException catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(error.message),
@@ -71,7 +86,6 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -107,9 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
               const SizedBox(height: 6),
-
               const Text(
                 'Sign in to manage your bookings and profile',
                 style: TextStyle(
@@ -117,7 +129,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontSize: 14,
                 ),
               ),
-
               const SizedBox(height: 32),
 
               // Email
@@ -144,7 +155,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 16),
 
               // Password
@@ -184,7 +194,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 8),
 
               // Forgot Password link
@@ -208,7 +217,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 16),
 
               // Login button
@@ -244,7 +252,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 ),
               ),
-
               const SizedBox(height: 20),
 
               // Sign up

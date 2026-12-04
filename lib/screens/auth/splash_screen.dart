@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../app_colours.dart';
+import '../../app_logo.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -31,20 +32,7 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: AppColors.cardSurface,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primaryOrange, width: 2),
-              ),
-              child: const Icon(
-                Icons.pets,
-                size: 50,
-                color: AppColors.primaryOrange,
-              ),
-            ),
+            const AppLogo(size: 140),
             const SizedBox(height: 24),
             const Text(
               'APRIL FARM',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../app_logo.dart';
 import '../../auth/login_screen.dart';
 import 'add_event_screen.dart';
 
@@ -27,13 +28,19 @@ class AdminDashboardScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: const Text(
-          'Dashboard',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
+        title: const Row(
+          children: [
+            AppLogo(size: 34),
+            SizedBox(width: 10),
+            Text(
+              'Dashboard',
+              style: TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(

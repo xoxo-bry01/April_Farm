@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../auth/login_screen.dart';
 import 'add_event_screen.dart';
 
 const List<String> _fullWeekdays = [
@@ -40,6 +42,14 @@ class AdminDashboardScreen extends StatelessWidget {
               color: AppColors.textPrimary,
             ),
             onPressed: () {},
+          ),
+          IconButton(
+            tooltip: 'Log out',
+            icon: const Icon(
+              Icons.logout,
+              color: AppColors.textPrimary,
+            ),
+            onPressed: () => _confirmLogout(context),
           ),
         ],
       ),
@@ -156,6 +166,50 @@ class AdminDashboardScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogOut = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.cardSurface,
+        title: const Text(
+          'Log out?',
+          style: TextStyle(color: AppColors.textPrimary),
+        ),
+        content: const Text(
+          'You will need to sign in again to manage April Farm.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Log Out',
+              style: TextStyle(color: AppColors.primaryOrange),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogOut != true) return;
+
+    await Supabase.instance.client.auth.signOut();
+    if (!context.mounted) return;
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
   }
 

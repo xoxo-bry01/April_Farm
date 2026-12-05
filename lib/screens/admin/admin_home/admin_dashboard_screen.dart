@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import '../../../app_logo.dart';
+import '../../../models/booking.dart';
 import '../../auth/login_screen.dart';
+import '../admin_arena_diary/arena_diary_screen.dart';
+import '../admin_bookings/add_booking_screen.dart';
+import '../admin_calendar/manage_availability_screen.dart';
+import '../admin_notifications/admin_notifications_screen.dart';
+import '../admin_notifications/send_notification_screen.dart';
 import 'add_event_screen.dart';
 
 const List<String> _fullWeekdays = [
@@ -14,8 +20,83 @@ const List<String> _fullMonths = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  late Future<_DashboardStats> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadStats();
+  }
+
+  Future<_DashboardStats> _loadStats() async {
+    final client = Supabase.instance.client;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final rows = await client
+        .from('tblBooking')
+        .select('BookingID, UserID, SessionID, EventID, NumberOfPeople, Status, ConfirmedDate, ExternalName');
+
+    int todayCount = 0;
+    int confirmedCount = 0;
+    int cancelledCount = 0;
+    for (final row in (rows as List)) {
+      final booking =
+          Booking.fromJson(Map<String, dynamic>.from(row as Map));
+      if (booking.status == 'Cancelled') {
+        cancelledCount++;
+        continue;
+      }
+      confirmedCount++;
+      final resolved = await Booking.resolveDisplayInfo(booking);
+      final date = resolved.sessionOrEventDate;
+      if (date != null &&
+          DateTime(date.year, date.month, date.day) == today) {
+        todayCount++;
+      }
+    }
+
+    int activeOffers = 0;
+    try {
+      final offerRows = await client
+          .from('tblOffer')
+          .select('StartDate, EndDate');
+      for (final row in (offerRows as List)) {
+        final map = Map<String, dynamic>.from(row as Map);
+        DateTime? parse(dynamic value) {
+          if (value == null) return null;
+          return DateTime.tryParse(value.toString());
+        }
+
+        final start = parse(map['StartDate']);
+        final end = parse(map['EndDate']);
+        if (start != null && today.isBefore(DateTime(start.year, start.month, start.day))) {
+          continue;
+        }
+        if (end != null && today.isAfter(DateTime(end.year, end.month, end.day))) {
+          continue;
+        }
+        activeOffers++;
+      }
+    } catch (e) {
+      debugPrint('Could not load offers: $e');
+    }
+
+    return _DashboardStats(
+      bookingsToday: todayCount,
+      confirmedBookings: confirmedCount,
+      cancellations: cancelledCount,
+      activeOffers: activeOffers,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +129,14 @@ class AdminDashboardScreen extends StatelessWidget {
               Icons.notifications_outlined,
               color: AppColors.textPrimary,
             ),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AdminNotificationsScreen(),
+                ),
+              );
+            },
           ),
           IconButton(
             tooltip: 'Log out',
@@ -82,37 +170,58 @@ class AdminDashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: '12',
-                    subtitle: 'Bookings Today',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildMetricCard(title: '3', subtitle: 'New Bookings'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildMetricCard(
-                    title: '£420',
-                    subtitle: "Today's Revenue",
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildMetricCard(
-                    title: '5',
-                    subtitle: 'Cancellations',
-                  ),
-                ),
-              ],
+            FutureBuilder<_DashboardStats>(
+              future: _future,
+              builder: (context, snapshot) {
+                final stats = snapshot.data;
+                return Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildMetricCard(
+                            title: stats == null
+                                ? '—'
+                                : '${stats.bookingsToday}',
+                            subtitle: 'Bookings Today',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMetricCard(
+                            title: stats == null
+                                ? '—'
+                                : '${stats.confirmedBookings}',
+                            subtitle: 'Confirmed Bookings',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildMetricCard(
+                            title: stats == null
+                                ? '—'
+                                : '${stats.activeOffers}',
+                            subtitle: 'Active Offers',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildMetricCard(
+                            title: stats == null
+                                ? '—'
+                                : '${stats.cancellations}',
+                            subtitle: 'Cancellations',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 28),
             const Text(
@@ -147,25 +256,53 @@ class AdminDashboardScreen extends StatelessWidget {
                   _buildActionTile(
                     icon: Icons.add,
                     title: 'Add Booking',
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddBookingScreen(),
+                        ),
+                      );
+                    },
                   ),
                   const Divider(color: AppColors.background, height: 1),
                   _buildActionTile(
                     icon: Icons.event_busy_outlined,
                     title: 'Manage Availability',
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ManageAvailabilityScreen(),
+                        ),
+                      );
+                    },
                   ),
                   const Divider(color: AppColors.background, height: 1),
                   _buildActionTile(
                     icon: Icons.send_outlined,
                     title: 'Send Notification',
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SendNotificationScreen(),
+                        ),
+                      );
+                    },
                   ),
                   const Divider(color: AppColors.background, height: 1),
                   _buildActionTile(
                     icon: Icons.calendar_month_outlined,
                     title: 'View Calendar',
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ArenaDiaryScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -274,4 +411,18 @@ class AdminDashboardScreen extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+class _DashboardStats {
+  final int bookingsToday;
+  final int confirmedBookings;
+  final int cancellations;
+  final int activeOffers;
+
+  const _DashboardStats({
+    required this.bookingsToday,
+    required this.confirmedBookings,
+    required this.cancellations,
+    required this.activeOffers,
+  });
 }

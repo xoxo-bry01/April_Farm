@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../app_colours.dart';
+import 'admin_bookings/admin_bookings_screen.dart';
 import 'admin_home/admin_dashboard_screen.dart';
 import 'admin_arena_diary/arena_diary_screen.dart';
 import 'livery_home/livery_home_screen.dart';
@@ -17,6 +18,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
 
   final List<Widget> _pages = [
     const AdminDashboardScreen(),
+    const AdminBookingsScreen(),
     const ArenaDiaryScreen(),
     const LiveryHomeScreen(),
     const OffersScreen(),
@@ -42,6 +44,11 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
             icon: Icon(Icons.dashboard_outlined),
             activeIcon: Icon(Icons.dashboard),
             label: 'Dashboard',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.book_online_outlined),
+            activeIcon: Icon(Icons.book_online),
+            label: 'Bookings',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_month_outlined),

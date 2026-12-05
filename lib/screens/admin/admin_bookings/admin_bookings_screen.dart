@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../models/booking.dart';
 import 'add_booking_screen.dart';
 import 'booking_detail_admin_screen.dart';
 
@@ -14,41 +16,77 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
   int _selectedFilterIndex = 0;
   final List<String> _filters = ['All', 'Pending', 'Confirmed', 'Cancelled'];
 
-  final List<Map<String, String>> _bookings = [
-    {
-      'id': 'BK-1001',
-      'rider': 'Sarah Jenkins',
-      'arena': 'Indoor Arena 1',
-      'date': '12/09/2026',
-      'time': '09:00 AM - 10:00 AM',
-      'status': 'Confirmed',
-    },
-    {
-      'id': 'BK-1002',
-      'rider': 'Emma Watson',
-      'arena': 'Dressage Arena',
-      'date': '12/09/2026',
-      'time': '04:00 PM - 05:00 PM',
-      'status': 'Pending',
-    },
-    {
-      'id': 'BK-1003',
-      'rider': 'David Miller',
-      'arena': 'Outdoor Showjumping Arena',
-      'date': '13/09/2026',
-      'time': '11:00 AM - 12:30 PM',
-      'status': 'Confirmed',
-    },
-  ];
+  late Future<List<Map<String, String>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadBookings();
+  }
+
+  Future<List<Map<String, String>>> _loadBookings() async {
+    final client = Supabase.instance.client;
+
+    final rows = await client
+        .from('tblBooking')
+        .select('BookingID, UserID, SessionID, EventID, NumberOfPeople, Status, ConfirmedDate, ExternalName')
+        .order('ConfirmedDate', ascending: false);
+
+    final bookings = (rows as List)
+        .map((row) => Booking.fromJson(Map<String, dynamic>.from(row as Map)))
+        .toList();
+
+    // Rider names in one query, so we don't query tblUser per booking.
+    final userIds = bookings
+        .map((b) => b.userId)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    final Map<String, String> namesById = {};
+    if (userIds.isNotEmpty) {
+      final userRows = await client
+          .from('tblUser')
+          .select('UserID, FirstName, Surname')
+          .inFilter('UserID', userIds);
+      for (final row in (userRows as List)) {
+        final map = Map<String, dynamic>.from(row as Map);
+        final name =
+            '${map['FirstName'] ?? ''} ${map['Surname'] ?? ''}'.trim();
+        if (name.isNotEmpty) {
+          namesById[map['UserID'].toString()] = name;
+        }
+      }
+    }
+
+    final List<Map<String, String>> result = [];
+    for (final booking in bookings) {
+      final resolved = await Booking.resolveDisplayInfo(booking);
+      final rider = (booking.userId != null && namesById.containsKey(booking.userId))
+          ? namesById[booking.userId]!
+          : (booking.externalName ?? 'Customer');
+      final date = resolved.sessionOrEventDate;
+      final dateText = date == null
+          ? 'Date to be confirmed'
+          : '${date.day}/${date.month}/${date.year}';
+      final shortId = (booking.bookingId ?? '').length >= 8
+          ? booking.bookingId!.substring(0, 8).toUpperCase()
+          : (booking.bookingId ?? '');
+      result.add({
+        'bookingId': booking.bookingId ?? '',
+        'id': shortId.isEmpty ? 'BK' : 'BK-$shortId',
+        'rider': rider,
+        'arena': resolved.sessionOrEventName ?? 'April Farm Booking',
+        'date': dateText,
+        'time': resolved.sessionOrEventTime ?? 'Time to be confirmed',
+        'status': booking.status,
+        'guests': '${booking.numberOfPeople}',
+      });
+    }
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filteredBookings = _selectedFilterIndex == 0
-        ? _bookings
-        : _bookings
-            .where((b) => b['status'] == _filters[_selectedFilterIndex])
-            .toList();
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -122,89 +160,136 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Booking Items
+              // Booking Items — real bookings from tblBooking.
               Expanded(
-                child: ListView.builder(
-                  itemCount: filteredBookings.length,
-                  itemBuilder: (context, index) {
-                    final item = filteredBookings[index];
-                    Color statusColor = item['status'] == 'Confirmed'
-                        ? Colors.green
-                        : item['status'] == 'Pending'
-                            ? Colors.orange
-                            : Colors.redAccent;
-
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                BookingDetailAdminScreen(bookingData: item),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardSurface,
-                          borderRadius: BorderRadius.circular(12),
+                child: FutureBuilder<List<Map<String, String>>>(
+                  future: _future,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryOrange,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Text(
+                          'Could not load bookings. Please try again.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 15,
+                          ),
+                        ),
+                      );
+                    }
+                    final all = snapshot.data ?? [];
+                    final filteredBookings = _selectedFilterIndex == 0
+                        ? all
+                        : all
+                            .where((b) =>
+                                b['status'] == _filters[_selectedFilterIndex])
+                            .toList();
+                    if (filteredBookings.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          'No bookings yet',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 15,
+                          ),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      itemCount: filteredBookings.length,
+                      itemBuilder: (context, index) {
+                        final item = filteredBookings[index];
+                        Color statusColor = item['status'] == 'Confirmed'
+                            ? Colors.green
+                            : item['status'] == 'Pending'
+                                ? Colors.orange
+                                : Colors.redAccent;
+
+                        return GestureDetector(
+                          onTap: () async {
+                            final changed = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => BookingDetailAdminScreen(
+                                    bookingData: item),
+                              ),
+                            );
+                            if (changed == true && mounted) {
+                              setState(() {
+                                _future = _loadBookings();
+                              });
+                            }
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardSurface,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  item['id']!,
-                                  style: const TextStyle(
-                                    color: AppColors.primaryOrange,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item['id']!,
+                                      style: const TextStyle(
+                                        color: AppColors.primaryOrange,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item['rider']!,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${item['arena']} • ${item['date']}',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item['rider']!,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${item['arena']} • ${item['date']}',
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
+                                  decoration: BoxDecoration(
+                                    color: statusColor.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    item['status']!,
+                                    style: TextStyle(
+                                      color: statusColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: statusColor.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                item['status']!,
-                                style: TextStyle(
-                                  color: statusColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),

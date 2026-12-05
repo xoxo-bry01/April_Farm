@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import 'cancel_booking_admin_screen.dart';
 import 'edit_booking_admin_screen.dart';
@@ -10,11 +11,15 @@ class BookingDetailAdminScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String rider = bookingData?['rider'] ?? 'Sarah Jenkins';
-    final String bookingId = bookingData?['id'] ?? 'BK-1001';
-    final String arena = bookingData?['arena'] ?? 'Indoor Arena 1';
-    final String date = bookingData?['date'] ?? '12/09/2026';
-    final String time = bookingData?['time'] ?? '09:00 AM - 10:00 AM';
+    final String rider = bookingData?['rider'] ?? 'Customer';
+    // The display code (BK-XXXX) is only for the title. The real
+    // BookingID uuid is in bookingData['bookingId'] and is what
+    // the cancel screen uses to update tblBooking.
+    final String displayId = bookingData?['id'] ?? 'Booking';
+    final String realBookingId = bookingData?['bookingId'] ?? '';
+    final String arena = bookingData?['arena'] ?? 'April Farm Booking';
+    final String date = bookingData?['date'] ?? 'Date to be confirmed';
+    final String time = bookingData?['time'] ?? 'Time to be confirmed';
     final String status = bookingData?['status'] ?? 'Confirmed';
 
     return Scaffold(
@@ -27,7 +32,7 @@ class BookingDetailAdminScreen extends StatelessWidget {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          bookingId,
+          displayId,
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
@@ -86,14 +91,19 @@ class BookingDetailAdminScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () {
-                    Navigator.push(
+                  onPressed: () async {
+                    final cancelled = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            CancelBookingAdminScreen(bookingId: bookingId),
+                        builder: (_) => CancelBookingAdminScreen(
+                            bookingId: realBookingId),
                       ),
                     );
+                    // If it was really cancelled, go back to the
+                    // bookings list so it reloads without this booking.
+                    if (cancelled == true && context.mounted) {
+                      Navigator.pop(context, true);
+                    }
                   },
                   child: const Text(
                     'Cancel Booking',

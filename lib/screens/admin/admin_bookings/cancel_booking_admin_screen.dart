@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 
 class CancelBookingAdminScreen extends StatefulWidget {
@@ -13,11 +14,50 @@ class CancelBookingAdminScreen extends StatefulWidget {
 
 class _CancelBookingAdminScreenState extends State<CancelBookingAdminScreen> {
   final TextEditingController _reasonController = TextEditingController();
+  bool _isCancelling = false;
 
   @override
   void dispose() {
     _reasonController.dispose();
     super.dispose();
+  }
+
+  Future<void> _confirmCancellation() async {
+    final bookingId = widget.bookingId ?? '';
+    if (bookingId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not find this booking. Please try again.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isCancelling = true);
+    try {
+      // This is the bit that was missing: actually update tblBooking.
+      await Supabase.instance.client
+          .from('tblBooking')
+          .update({'Status': 'Cancelled'}).eq('BookingID', bookingId);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Booking cancelled.')),
+      );
+      // true tells the detail screen (and the list behind it)
+      // that the booking changed, so they reload.
+      Navigator.pop(context, true);
+    } catch (e) {
+      debugPrint('Failed to cancel booking: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not cancel this booking. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isCancelling = false);
+    }
   }
 
   @override
@@ -31,9 +71,9 @@ class _CancelBookingAdminScreenState extends State<CancelBookingAdminScreen> {
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'Cancel ${widget.bookingId ?? "Booking"}',
-          style: const TextStyle(
+        title: const Text(
+          'Cancel Booking',
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
           ),
@@ -80,14 +120,23 @@ class _CancelBookingAdminScreenState extends State<CancelBookingAdminScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Confirm Cancellation',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  onPressed: _isCancelling ? null : _confirmCancellation,
+                  child: _isCancelling
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Confirm Cancellation',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import 'about_screen.dart';
 import 'account_settings_screen.dart';
@@ -8,8 +9,78 @@ import 'logout_confirm_screen.dart';
 import 'my_horses_screen.dart';
 import 'payment_methods_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  bool _isLoading = true;
+  String _firstName = '';
+  String _surname = '';
+  String _email = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    // Fall back to the signed-in email so the screen is never blank,
+    // even if there is no tblUser row for this account yet.
+    var email = user?.email ?? '';
+    var firstName = '';
+    var surname = '';
+
+    if (user != null) {
+      try {
+        final row = await Supabase.instance.client
+            .from('tblUser')
+            .select('FirstName, Surname, EmailAddress')
+            .eq('UserID', user.id)
+            .maybeSingle();
+        if (row != null) {
+          firstName = (row['FirstName'] ?? '').toString();
+          surname = (row['Surname'] ?? '').toString();
+          final rowEmail = (row['EmailAddress'] ?? '').toString();
+          if (rowEmail.isNotEmpty) email = rowEmail;
+        }
+      } catch (e) {
+        debugPrint('Could not load profile from tblUser: $e');
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _firstName = firstName;
+      _surname = surname;
+      _email = email;
+      _isLoading = false;
+    });
+  }
+
+  String get _displayName {
+    final name = '$_firstName $_surname'.trim();
+    if (name.isNotEmpty) return name;
+    // No name in tblUser yet: use the part of the email before @.
+    if (_email.contains('@')) return _email.split('@').first;
+    if (_email.isNotEmpty) return _email;
+    return 'April Farm Rider';
+  }
+
+  String get _initials {
+    final first = _firstName.isNotEmpty
+        ? _firstName[0]
+        : (_displayName.isNotEmpty ? _displayName[0] : 'A');
+    final last = _surname.isNotEmpty
+        ? _surname[0]
+        : '';
+    return (first + last).toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,67 +102,76 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20.0),
           child: Column(
             children: [
-              // User Card
+              // User Card — now shows the real signed-in person.
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: AppColors.cardSurface,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Row(
-                  children: [
-                    const CircleAvatar(
-                      radius: 32,
-                      backgroundColor: AppColors.primaryOrange,
-                      child: Text(
-                        'BS',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
+                child: _isLoading
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: CircularProgressIndicator(
+                            color: AppColors.primaryOrange,
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      )
+                    : Row(
                         children: [
-                          Text(
-                            'Bryanna Sonebong',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                          CircleAvatar(
+                            radius: 32,
+                            backgroundColor: AppColors.primaryOrange,
+                            child: Text(
+                              _initials,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'bryanna@example.com',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _displayName,
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _email,
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
                             ),
+                          ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: AppColors.primaryOrange,
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const EditProfileScreen(),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        color: AppColors.primaryOrange,
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const EditProfileScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: 20),
 

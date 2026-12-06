@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app_colours.dart';
+import 'privacy_policy_screen.dart';
+import 'terms_of_service_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -107,7 +109,14 @@ class AboutScreen extends StatelessWidget {
                         Icons.chevron_right,
                         color: AppColors.textSecondary,
                       ),
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const TermsOfServiceScreen(),
+                          ),
+                        );
+                      },
                     ),
                     const Divider(color: Colors.white10, height: 1),
                     ListTile(
@@ -127,7 +136,14 @@ class AboutScreen extends StatelessWidget {
                         Icons.chevron_right,
                         color: AppColors.textSecondary,
                       ),
-                      onTap: () {},
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const PrivacyPolicyScreen(),
+                          ),
+                        );
+                      },
                     ),
                     const Divider(color: Colors.white10, height: 1),
                     ListTile(
@@ -147,7 +163,13 @@ class AboutScreen extends StatelessWidget {
                         Icons.chevron_right,
                         color: AppColors.textSecondary,
                       ),
-                      onTap: () {},
+                      onTap: () {
+                        showLicensePage(
+                          context: context,
+                          applicationName: 'April Farm Livery',
+                          applicationVersion: '1.0.0',
+                        );
+                      },
                     ),
                   ],
                 ),

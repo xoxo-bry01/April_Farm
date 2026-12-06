@@ -38,8 +38,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     });
 
     try {
+      // redirectTo sends the email link back to this running app,
+      // instead of Supabase's default URL which goes nowhere.
       await Supabase.instance.client.auth.resetPasswordForEmail(
         email,
+        redirectTo: Uri.base.origin,
       );
 
       if (!mounted) return;

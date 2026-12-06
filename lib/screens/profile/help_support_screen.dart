@@ -1,8 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../app_colours.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
+
+  Future<void> _emailAdmin(BuildContext context) async {
+    // TESTING: emails go to Bryanna's admin account for now.
+    // Switch to 'admin@aprilfarm.com' (Sharon) when this is live.
+    const adminEmail = 'sonebongbryannandone@gmail.com';
+    final uri = Uri(
+      scheme: 'mailto',
+      path: adminEmail,
+      query: 'subject=April Farm app help',
+    );
+    if (!await launchUrl(uri)) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Could not open your email app. '
+                'Email $adminEmail for help.')),
+      );
+    }
+  }
+
+  Future<void> _callAdmin(BuildContext context) async {
+    // TESTING: calls go to Bryanna's number for now, not Sharon's.
+    // Switch to '07989436059' (April Farm) when this is live.
+    const adminPhone = '07801149960';
+    final uri = Uri(scheme: 'tel', path: adminPhone);
+    if (!await launchUrl(uri)) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Could not open the phone app. '
+                'Call $adminPhone.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +111,55 @@ class HelpSupportScreen extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryOrange,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => _emailAdmin(context),
+                      icon: const Icon(Icons.email_outlined,
+                          color: Colors.white),
+                      label: const Text(
+                        'Email Admin',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: const BorderSide(
+                            color: AppColors.primaryOrange),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => _callAdmin(context),
+                      icon: const Icon(Icons.phone_outlined,
+                          color: AppColors.primaryOrange),
+                      label: const Text(
+                        'Call Admin',
+                        style: TextStyle(
+                          color: AppColors.primaryOrange,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
 

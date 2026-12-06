@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app_colours.dart';
 import 'providers/booking_provider.dart';
 import 'screens/auth/splash_screen.dart';
+import 'screens/auth/reset_password_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/admin/admin_navigation_screen.dart';
 
@@ -65,6 +66,13 @@ class AuthGate extends StatelessWidget {
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
         final session = snapshot.data?.session;
+
+        // A password-reset link signs the user in with a recovery
+        // session. Send them to the reset screen instead of home,
+        // so they can actually set a new password.
+        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) {
+          return const ResetPasswordScreen();
+        }
 
         if (session != null) {
           return FutureBuilder<Widget>(

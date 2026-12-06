@@ -59,7 +59,9 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
   }
 
   void _refresh() {
-    setState(() => _future = _loadHorses());
+    setState(() {
+      _future = _loadHorses();
+    });
   }
 
   Future<void> _deleteHorse(Map<String, dynamic> horse) async {

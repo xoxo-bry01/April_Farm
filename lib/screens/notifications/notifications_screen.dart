@@ -3,6 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import 'notification_detail_screen.dart';
 
+/// Customer notifications, loaded for real from tblNotification.
+/// A notification is linked to a livery, so this loads the signed-in
+/// customer's liveries first and shows notifications for those —
+/// plus broadcast notifications, which have no livery attached.
+/// The old screen read from an in-memory list that was never filled
+/// from the database, which is why it always said "No new
+/// notifications."
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -24,6 +31,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final user = client.auth.currentUser;
     if (user == null) return [];
 
+    // My liveries, so we can find notifications linked to them.
     final liveryRows = await client
         .from('tblLivery')
         .select('LiveryID')
@@ -32,6 +40,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         .map((row) => (row as Map)['LiveryID'].toString())
         .toList();
 
+    // Broadcasts (no livery) plus mine.
     final rows = await client
         .from('tblNotification')
         .select('NotificationID, LiveryID, Title, Message, DateCreated, IsRead')
@@ -70,7 +79,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
       ),
     );
-    if (mounted) setState(() => _future = _loadNotifications());
+    if (mounted) {
+      setState(() {
+        _future = _loadNotifications();
+      });
+    }
   }
 
   String _dateText(dynamic value) {

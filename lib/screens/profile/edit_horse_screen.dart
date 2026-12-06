@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,25 +21,60 @@ class _EditHorseScreenState extends State<EditHorseScreen> {
   late final TextEditingController _ageController;
   late final TextEditingController _notesController;
   XFile? _pickedImage;
+  Uint8List? _pickedBytes;
   bool _isSaving = false;
 
   Future<void> _pickImage() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.cardSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined,
+                  color: AppColors.primaryOrange),
+              title: const Text('Take a photo',
+                  style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined,
+                  color: AppColors.primaryOrange),
+              title: const Text('Choose from library',
+                  style: TextStyle(color: AppColors.textPrimary)),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
     final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 1024,
       imageQuality: 80,
     );
-    if (picked != null) setState(() => _pickedImage = picked);
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    setState(() {
+      _pickedImage = picked;
+      _pickedBytes = bytes;
+    });
   }
 
   Future<String?> _uploadImage() async {
-    if (_pickedImage == null) return null;
-    final file = File(_pickedImage!.path);
+    if (_pickedBytes == null) return null;
     final horseId = widget.horse['HorseID'].toString();
     final path = '$horseId.jpg';
     await Supabase.instance.client.storage
         .from('horse-images')
-        .upload(path, file, fileOptions: const FileOptions(upsert: true));
+        .uploadBinary(path, _pickedBytes!,
+            fileOptions: const FileOptions(upsert: true));
     return Supabase.instance.client.storage
         .from('horse-images')
         .getPublicUrl(path);
@@ -145,7 +180,7 @@ class _EditHorseScreenState extends State<EditHorseScreen> {
                 child: _pickedImage != null
                     ? CircleAvatar(
                         radius: 48,
-                        backgroundImage: FileImage(File(_pickedImage!.path)),
+                        backgroundImage: MemoryImage(_pickedBytes!),
                       )
                     : _currentImageUrl.isNotEmpty
                         ? CircleAvatar(

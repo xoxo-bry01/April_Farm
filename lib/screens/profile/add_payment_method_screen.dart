@@ -1,5 +1,25 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
+
+String _newUuid() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  String hex(int i) => bytes[i].toRadixString(16).padLeft(2, '0');
+  return '${hex(0)}${hex(1)}${hex(2)}${hex(3)}-${hex(4)}${hex(5)}-'
+      '${hex(6)}${hex(7)}-${hex(8)}${hex(9)}-'
+      '${hex(10)}${hex(11)}${hex(12)}${hex(13)}${hex(14)}${hex(15)}';
+}
+
+String _cardBrand(String digits) {
+  if (digits.startsWith('4')) return 'Visa';
+  if (digits.startsWith('5')) return 'Mastercard';
+  if (digits.startsWith('3')) return 'Amex';
+  return 'Card';
+}
 
 class AddPaymentMethodScreen extends StatefulWidget {
   const AddPaymentMethodScreen({super.key});
@@ -13,19 +33,89 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
   final _cardNumberController = TextEditingController();
   final _cardHolderController = TextEditingController();
   final _expiryController = TextEditingController();
-  final _cvvController = TextEditingController();
+  bool _isSaving = false;
 
   @override
   void dispose() {
     _cardNumberController.dispose();
     _cardHolderController.dispose();
     _expiryController.dispose();
-    _cvvController.dispose();
     super.dispose();
+  }
+
+  String _digitsOnly(String value) =>
+      value.replaceAll(RegExp(r'[^0-9]'), '');
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You need to be signed in.')),
+      );
+      return;
+    }
+    final digits = _digitsOnly(_cardNumberController.text);
+    if (digits.length < 15) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a full card number.')),
+      );
+      return;
+    }
+    final expiryParts = _expiryController.text.trim().split('/');
+    if (expiryParts.length != 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Expiry must be MM/YY.')),
+      );
+      return;
+    }
+    final month = int.tryParse(expiryParts[0]);
+    final yy = int.tryParse(expiryParts[1]);
+    if (month == null || month < 1 || month > 12 || yy == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Expiry must be a valid MM/YY.')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      // Only the last 4 digits and the brand are stored.
+      // The full number and CVV are never saved.
+      final existing = await Supabase.instance.client
+          .from('tblPaymentMethod')
+          .select('PaymentMethodID')
+          .eq('UserID', user.id)
+          .limit(1);
+      await Supabase.instance.client.from('tblPaymentMethod').insert({
+        'PaymentMethodID': _newUuid(),
+        'UserID': user.id,
+        'CardBrand': _cardBrand(digits),
+        'Last4': digits.substring(digits.length - 4),
+        'ExpiryMonth': month,
+        'ExpiryYear': 2000 + yy,
+        'CardholderName': _cardHolderController.text.trim(),
+        'IsDefault': (existing as List).isEmpty,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Card saved.')),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      debugPrint('Failed to save card: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save this card: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final digits = _digitsOnly(_cardNumberController.text);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -51,7 +141,6 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Visual Card Representation
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
@@ -96,9 +185,9 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        _cardNumberController.text.isEmpty
+                        digits.isEmpty
                             ? '•••• •••• •••• ••••'
-                            : _cardNumberController.text,
+                            : '•••• •••• •••• ${digits.length >= 4 ? digits.substring(digits.length - 4) : digits}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
@@ -160,8 +249,6 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // Form Fields
                 _buildTextField(
                   controller: _cardHolderController,
                   label: 'Cardholder Name',
@@ -169,7 +256,6 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
                   hint: 'e.g. Bryanna Sonebong',
                 ),
                 const SizedBox(height: 16),
-
                 _buildTextField(
                   controller: _cardNumberController,
                   label: 'Card Number',
@@ -178,33 +264,19 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 16),
-
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildTextField(
-                        controller: _expiryController,
-                        label: 'Expiry Date',
-                        icon: Icons.calendar_today_outlined,
-                        hint: 'MM/YY',
-                        keyboardType: TextInputType.datetime,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: _buildTextField(
-                        controller: _cvvController,
-                        label: 'CVV',
-                        icon: Icons.lock_outline,
-                        hint: '123',
-                        obscureText: true,
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                  ],
+                _buildTextField(
+                  controller: _expiryController,
+                  label: 'Expiry Date',
+                  icon: Icons.calendar_today_outlined,
+                  hint: 'MM/YY',
+                  keyboardType: TextInputType.datetime,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Only the last 4 digits are stored. The full card number and CVV are never saved — real apps never store those.',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 32),
-
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -215,19 +287,24 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        Navigator.pop(context);
-                      }
-                    },
-                    child: const Text(
-                      'Save Card',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    onPressed: _isSaving ? null : _save,
+                    child: _isSaving
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save Card',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -243,7 +320,6 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
     required String label,
     required IconData icon,
     required String hint,
-    bool obscureText = false,
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
@@ -260,10 +336,11 @@ class _AddPaymentMethodScreenState extends State<AddPaymentMethodScreen> {
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
-          obscureText: obscureText,
           keyboardType: keyboardType,
           style: const TextStyle(color: AppColors.textPrimary),
           onChanged: (_) => setState(() {}),
+          validator: (value) =>
+              (value == null || value.trim().isEmpty) ? 'Required' : null,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(

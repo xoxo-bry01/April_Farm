@@ -220,7 +220,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             MaterialPageRoute(builder: (_) => const SendNotificationScreen()),
           );
           if (sent == true && mounted) {
-            setState(() => _future = _loadActivity());
+            setState(() {
+              _future = _loadActivity();
+            });
           }
         },
         icon: const Icon(Icons.send, color: Colors.white),

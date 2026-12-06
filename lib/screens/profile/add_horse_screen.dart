@@ -164,7 +164,7 @@ class _AddHorseScreenState extends State<AddHorseScreen> {
           ),
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
@@ -208,7 +208,7 @@ class _AddHorseScreenState extends State<AddHorseScreen> {
             _buildInputField('Age', 'e.g. 8', _ageController),
             const SizedBox(height: 16),
             _buildInputField('Notes', 'Anything to remember', _notesController),
-            const Spacer(),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(

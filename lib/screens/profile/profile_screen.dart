@@ -8,6 +8,7 @@ import 'help_support_screen.dart';
 import 'logout_confirm_screen.dart';
 import 'my_horses_screen.dart';
 import 'payment_methods_screen.dart';
+import 'permissions_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -20,6 +21,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isLoading = true;
   String _firstName = '';
   String _surname = '';
+  String _username = '';
   String _email = '';
 
   @override
@@ -35,17 +37,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     var email = user?.email ?? '';
     var firstName = '';
     var surname = '';
+    var username = '';
 
     if (user != null) {
       try {
         final row = await Supabase.instance.client
             .from('tblUser')
-            .select('FirstName, Surname, EmailAddress')
+            .select('FirstName, Surname, Username, EmailAddress')
             .eq('UserID', user.id)
             .maybeSingle();
         if (row != null) {
           firstName = (row['FirstName'] ?? '').toString();
           surname = (row['Surname'] ?? '').toString();
+          username = (row['Username'] ?? '').toString();
           final rowEmail = (row['EmailAddress'] ?? '').toString();
           if (rowEmail.isNotEmpty) email = rowEmail;
         }
@@ -58,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       _firstName = firstName;
       _surname = surname;
+      _username = username;
       _email = email;
       _isLoading = false;
     });
@@ -145,6 +150,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
+                                if (_username.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '@$_username',
+                                    style: const TextStyle(
+                                      color: AppColors.primaryOrange,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 4),
                                 Text(
                                   _email,
@@ -196,6 +212,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: 'Account Settings',
                 subtitle: 'Preferences & credentials',
                 targetScreen: const AccountSettingsScreen(),
+              ),
+              _buildOption(
+                context,
+                icon: Icons.shield_outlined,
+                title: 'Permissions',
+                subtitle: 'Notifications, photos & camera',
+                targetScreen: const PermissionsScreen(),
               ),
               _buildOption(
                 context,

@@ -29,11 +29,66 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   late Future<_DashboardStats> _future;
+  late Future<List<Map<String, dynamic>>> _activityFuture;
 
   @override
   void initState() {
     super.initState();
     _future = _loadStats();
+    _activityFuture = _loadRecentActivity();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadRecentActivity() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('tblActivityLog')
+          .select('Action, Description, CreatedAt')
+          .order('CreatedAt', ascending: false)
+          .limit(8);
+      return (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load recent activity: $e');
+      return [];
+    }
+  }
+
+  void _refreshActivity() {
+    // Block-body setState: assigning a Future inside setState
+    // throws "setState() callback argument returned a Future".
+    setState(() {
+      _activityFuture = _loadRecentActivity();
+    });
+  }
+
+  String _timeAgo(DateTime when) {
+    final diff = DateTime.now().difference(when);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays == 1) return 'Yesterday';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return '${when.day}/${when.month}/${when.year}';
+  }
+
+  IconData _iconForAction(String action) {
+    switch (action) {
+      case 'event_added':
+        return Icons.event_available_outlined;
+      case 'booking_cancelled':
+        return Icons.event_busy_outlined;
+      case 'notification_sent':
+        return Icons.send_outlined;
+      case 'offer_created':
+        return Icons.local_offer_outlined;
+      case 'livery_added':
+        return Icons.home_outlined;
+      case 'booking_created':
+        return Icons.add_circle_outline;
+      default:
+        return Icons.history_outlined;
+    }
   }
 
   Future<_DashboardStats> _loadStats() async {
@@ -306,6 +361,104 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 28),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Recent Activity',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh,
+                      color: AppColors.textSecondary, size: 20),
+                  tooltip: 'Refresh',
+                  onPressed: _refreshActivity,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: _activityFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryOrange,
+                      ),
+                    ),
+                  );
+                }
+                final items = snapshot.data ?? [];
+                if (items.isEmpty) {
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSurface,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text(
+                      'No activity yet — things you do as admin, '
+                      'like adding an event or cancelling a booking, '
+                      'will show up here.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  );
+                }
+                return Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.cardSurface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      for (int i = 0; i < items.length; i++) ...[
+                        if (i > 0)
+                          const Divider(
+                              color: AppColors.background, height: 1),
+                        ListTile(
+                          leading: Icon(
+                            _iconForAction(
+                                (items[i]['Action'] ?? '').toString()),
+                            color: AppColors.primaryOrange,
+                            size: 22,
+                          ),
+                          title: Text(
+                            (items[i]['Description'] ?? '').toString(),
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontSize: 14,
+                            ),
+                          ),
+                          trailing: Text(
+                            _timeAgo(DateTime.tryParse(
+                                    (items[i]['CreatedAt'] ?? '')
+                                        .toString()) ??
+                                DateTime.now()),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ),

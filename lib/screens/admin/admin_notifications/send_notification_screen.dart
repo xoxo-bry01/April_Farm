@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../services/activity_log.dart';
 
 /// Send a real broadcast notification. It inserts one row into
 /// tblNotification with no livery attached, so every customer sees
@@ -68,6 +69,7 @@ class _SendNotificationScreenState extends State<SendNotificationScreen> {
         'DateCreated': DateTime.now().toIso8601String(),
         'IsRead': false,
       });
+      await logActivity('notification_sent', 'Sent notification: "$title"');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Notification sent.')),

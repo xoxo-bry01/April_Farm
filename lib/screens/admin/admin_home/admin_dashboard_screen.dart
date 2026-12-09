@@ -42,7 +42,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     try {
       final rows = await Supabase.instance.client
           .from('tblActivityLog')
-          .select('Action, Description, CreatedAt')
+          .select('Action, Description, CreatedAt, ReferenceID')
           .order('CreatedAt', ascending: false)
           .limit(8);
       return (rows as List)
@@ -89,6 +89,267 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       default:
         return Icons.history_outlined;
     }
+  }
+
+  /// Tapping a booking activity entry opens a pop-up with that
+  /// booking's details, instead of a whole new screen.
+  Future<void> _openActivity(Map<String, dynamic> item) async {
+    final action = (item['Action'] ?? '').toString();
+    final referenceId = (item['ReferenceID'] ?? '').toString();
+    if (referenceId.isEmpty) return;
+    if (action != 'booking_cancelled' && action != 'booking_created') return;
+
+    final bookingData = await _loadBookingData(referenceId);
+    if (!mounted) return;
+    if (bookingData == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load that booking.')),
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.cardSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => _buildBookingSheet(
+        sheetContext,
+        bookingData,
+        (item['Description'] ?? '').toString(),
+      ),
+    );
+  }
+
+  /// Loads one booking's display details, in the same shape as the
+  /// Admin Bookings list builds them.
+  Future<Map<String, String>?> _loadBookingData(String bookingId) async {
+    try {
+      final client = Supabase.instance.client;
+      final row = await client
+          .from('tblBooking')
+          .select('BookingID, UserID, SessionID, EventID, NumberOfPeople, Status, ConfirmedDate, ExternalName')
+          .eq('BookingID', bookingId)
+          .maybeSingle();
+      if (row == null) return null;
+
+      final booking = await Booking.resolveDisplayInfo(
+          Booking.fromJson(Map<String, dynamic>.from(row as Map)));
+
+      String rider = booking.externalName ?? 'Customer';
+      final userId = booking.userId;
+      if (userId != null) {
+        final userRow = await client
+            .from('tblUser')
+            .select('FirstName, Surname')
+            .eq('UserID', userId)
+            .maybeSingle();
+        if (userRow != null) {
+          final name =
+              '${userRow['FirstName'] ?? ''} ${userRow['Surname'] ?? ''}'.trim();
+          if (name.isNotEmpty) rider = name;
+        }
+      }
+
+      final date = booking.sessionOrEventDate;
+      final dateText = date == null
+          ? 'Date to be confirmed'
+          : '${date.day}/${date.month}/${date.year}';
+      final shortId = (booking.bookingId ?? '').length >= 8
+          ? booking.bookingId!.substring(0, 8).toUpperCase()
+          : (booking.bookingId ?? '');
+      return {
+        'bookingId': booking.bookingId ?? '',
+        'id': shortId.isEmpty ? 'BK' : 'BK-$shortId',
+        'rider': rider,
+        'arena': booking.sessionOrEventName ?? 'April Farm Booking',
+        'date': dateText,
+        'time': booking.sessionOrEventTime ?? 'Time to be confirmed',
+        'status': booking.status,
+        'guests': '${booking.numberOfPeople}',
+      };
+    } catch (e) {
+      debugPrint('Could not load booking for activity: $e');
+      return null;
+    }
+  }
+
+  Widget _buildBookingSheet(
+    BuildContext sheetContext,
+    Map<String, String> data,
+    String description,
+  ) {
+    final status = data['status'] ?? '';
+    final statusColor = status == 'Cancelled'
+        ? Colors.redAccent
+        : status == 'Confirmed'
+            ? Colors.green
+            : Colors.orange;
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.textSecondary,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      data['id'] ?? 'Booking',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      status,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                description,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildSheetRow('Rider', data['rider'] ?? 'Customer'),
+              const Divider(color: Colors.white10, height: 24),
+              _buildSheetRow(
+                  'Facility', data['arena'] ?? 'April Farm Booking'),
+              const Divider(color: Colors.white10, height: 24),
+              _buildSheetRow('Date', data['date'] ?? 'Date to be confirmed'),
+              const Divider(color: Colors.white10, height: 24),
+              _buildSheetRow('Time', data['time'] ?? 'Time to be confirmed'),
+              const Divider(color: Colors.white10, height: 24),
+              _buildSheetRow('Guests', data['guests'] ?? '1'),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryOrange,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text(
+                    'Close',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSheetRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+        ),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActivityTile(Map<String, dynamic> item) {
+    final action = (item['Action'] ?? '').toString();
+    final referenceId = (item['ReferenceID'] ?? '').toString();
+    final tappable = (action == 'booking_cancelled' ||
+            action == 'booking_created') &&
+        referenceId.isNotEmpty;
+    return ListTile(
+      leading: Icon(
+        _iconForAction(action),
+        color: AppColors.primaryOrange,
+        size: 22,
+      ),
+      title: Text(
+        (item['Description'] ?? '').toString(),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 14,
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _timeAgo(DateTime.tryParse(
+                    (item['CreatedAt'] ?? '').toString()) ??
+                DateTime.now()),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+          if (tappable) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.textSecondary,
+              size: 16,
+            ),
+          ],
+        ],
+      ),
+      onTap: tappable ? () => _openActivity(item) : null,
+    );
   }
 
   Future<_DashboardStats> _loadStats() async {
@@ -429,31 +690,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         if (i > 0)
                           const Divider(
                               color: AppColors.background, height: 1),
-                        ListTile(
-                          leading: Icon(
-                            _iconForAction(
-                                (items[i]['Action'] ?? '').toString()),
-                            color: AppColors.primaryOrange,
-                            size: 22,
-                          ),
-                          title: Text(
-                            (items[i]['Description'] ?? '').toString(),
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 14,
-                            ),
-                          ),
-                          trailing: Text(
-                            _timeAgo(DateTime.tryParse(
-                                    (items[i]['CreatedAt'] ?? '')
-                                        .toString()) ??
-                                DateTime.now()),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
+                        _buildActivityTile(items[i]),
                       ],
                     ],
                   ),

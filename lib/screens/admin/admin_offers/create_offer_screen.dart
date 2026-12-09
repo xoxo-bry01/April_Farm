@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../services/activity_log.dart';
 
 /// Create a real offer in tblOffer (Title, Description, StartDate,
 /// EndDate, CreatedBy). The old screen had text fields that were not
@@ -93,6 +94,7 @@ class _CreateOfferScreenState extends State<CreateOfferScreen> {
         'EndDate': _dateForDb(_endDate),
         'CreatedBy': user.id,
       });
+      await logActivity('offer_created', 'Created offer: "$title"');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Offer created.')),

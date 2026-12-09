@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../services/activity_log.dart';
 
 /// Add a real livery to tblLivery (UserID, StartDate, EndDate).
 /// The owner is picked from real customer accounts in tblUser.
@@ -27,9 +28,13 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
 
   Future<void> _loadCustomers() async {
     try {
+      // Only customers, not admins or coaches — a livery belongs
+      // to a customer. Customer UserTypeID:
+      // 353c1319-11ce-4926-b488-586e04c73cce
       final rows = await Supabase.instance.client
           .from('tblUser')
           .select('UserID, FirstName, Surname, EmailAddress')
+          .eq('UserTypeID', '353c1319-11ce-4926-b488-586e04c73cce')
           .order('FirstName', ascending: true);
       if (!mounted) return;
       setState(() {
@@ -108,6 +113,7 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
         'StartDate': _dateForDb(_startDate!),
         'EndDate': _endDate == null ? null : _dateForDb(_endDate!),
       });
+      await logActivity('livery_added', 'Added a livery');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Livery added.')),

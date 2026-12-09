@@ -81,40 +81,56 @@ class BookingDetailAdminScreen extends StatelessWidget {
               ),
               const Spacer(),
 
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.redAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              // An already-cancelled booking can't be cancelled again —
+              // otherwise it logs a second "cancelled just now" entry.
+              if (status == 'Cancelled')
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'This booking has been cancelled.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
-                  onPressed: () async {
-                    final cancelled = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CancelBookingAdminScreen(
-                            bookingId: realBookingId),
+                )
+              else
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    );
-                    // If it was really cancelled, go back to the
-                    // bookings list so it reloads without this booking.
-                    if (cancelled == true && context.mounted) {
-                      Navigator.pop(context, true);
-                    }
-                  },
-                  child: const Text(
-                    'Cancel Booking',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    ),
+                    onPressed: () async {
+                      final cancelled = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CancelBookingAdminScreen(
+                              bookingId: realBookingId),
+                        ),
+                      );
+                      // If it was really cancelled, go back to the
+                      // bookings list so it reloads without this booking.
+                      if (cancelled == true && context.mounted) {
+                        Navigator.pop(context, true);
+                      }
+                    },
+                    child: const Text(
+                      'Cancel Booking',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

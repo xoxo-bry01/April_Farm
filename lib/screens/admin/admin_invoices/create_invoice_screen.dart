@@ -134,8 +134,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
       debugPrint('Failed to create invoice: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Could not create this invoice. Please try again.')),
+        SnackBar(content: Text('Could not create invoice: $e')),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);

@@ -1,23 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
-import 'invoice_payment_screen.dart';
+import '../../../services/activity_log.dart';
 
-class InvoiceDetailScreen extends StatelessWidget {
-  final String invoiceNo;
+/// One real invoice, with a button to mark it paid or unpaid.
+class InvoiceDetailScreen extends StatefulWidget {
+  final Map<String, dynamic> invoice;
   final String clientName;
-  final String amount;
-  final bool isPaid;
 
   const InvoiceDetailScreen({
     super.key,
-    required this.invoiceNo,
+    required this.invoice,
     required this.clientName,
-    required this.amount,
-    required this.isPaid,
   });
 
   @override
+  State<InvoiceDetailScreen> createState() => _InvoiceDetailScreenState();
+}
+
+class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
+  late String _status;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _status = (widget.invoice['Status'] ?? 'Unpaid').toString();
+  }
+
+  bool get _isPaid => _status.toLowerCase() == 'paid';
+
+  String _dateText(Object? value) {
+    final date = DateTime.tryParse('${value ?? ''}');
+    if (date == null) return 'Not set';
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  Future<void> _togglePaid() async {
+    final newStatus = _isPaid ? 'Unpaid' : 'Paid';
+    setState(() => _isSaving = true);
+    try {
+      await Supabase.instance.client
+          .from('tblInvoice')
+          .update({'Status': newStatus})
+          .eq('InvoiceID', widget.invoice['InvoiceID'].toString());
+      await logActivity(
+        'invoice_updated',
+        'Invoice ${widget.invoice['InvoiceNo']} marked $newStatus',
+      );
+      if (!mounted) return;
+      setState(() => _status = newStatus);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Invoice marked $newStatus.')),
+      );
+    } catch (e) {
+      debugPrint('Could not update invoice: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update this invoice.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final amount =
+        double.tryParse('${widget.invoice['TotalAmount']}') ?? 0;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -25,17 +75,17 @@ class InvoiceDetailScreen extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context, true),
         ),
-        title: Text(
-          invoiceNo,
-          style: const TextStyle(
+        title: const Text(
+          'Invoice Details',
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,95 +97,82 @@ class InvoiceDetailScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Billed To: $clientName',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  _buildDetailRow(
+                    'Invoice No',
+                    (widget.invoice['InvoiceNo'] ?? '').toString(),
                   ),
-                  const Divider(color: AppColors.textSecondary, height: 24),
-                  _buildLine('Arena Hire (2 hrs)', '£50.00'),
-                  const SizedBox(height: 8),
-                  _buildLine('Full Livery Monthly Package', '£70.00'),
-                  const Divider(color: AppColors.textSecondary, height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Total Amount',
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        amount,
-                        style: const TextStyle(
-                          color: AppColors.primaryOrange,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Customer', widget.clientName),
+                  const SizedBox(height: 12),
+                  _buildDetailRow(
+                      'Amount', '£${amount.toStringAsFixed(2)}'),
+                  const SizedBox(height: 12),
+                  _buildDetailRow('Status', _status),
+                  const SizedBox(height: 12),
+                  _buildDetailRow(
+                      'Date Issued', _dateText(widget.invoice['DateIssued'])),
+                  const SizedBox(height: 12),
+                  _buildDetailRow(
+                      'Due Date', _dateText(widget.invoice['DueDate'])),
                 ],
               ),
             ),
-            const Spacer(),
-            if (!isPaid)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryOrange,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => InvoicePaymentScreen(
-                          invoiceNo: invoiceNo,
-                          amount: amount,
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    'Record Payment',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryOrange,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
+                onPressed: _isSaving ? null : _togglePaid,
+                child: _isSaving
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        _isPaid ? 'Mark as Unpaid' : 'Mark as Paid',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildLine(String item, String price) {
+  Widget _buildDetailRow(String label, String value) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          item,
+          label,
           style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
-        Text(
-          price,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.w600,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
           ),
         ),
       ],

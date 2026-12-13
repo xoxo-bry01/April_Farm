@@ -115,7 +115,7 @@ class _CreateInvoiceScreenState extends State<CreateInvoiceScreen> {
         'InvoiceID': _newUuid(),
         'UserID': _selectedUserId,
         'BookingID': null,
-        'InvoiceNo': invoiceNo,
+        'InvoiceNo.': invoiceNo,
         'TotalAmount': amount,
         'Status': 'Unpaid',
         'DateIssued': now.toIso8601String(),

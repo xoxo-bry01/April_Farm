@@ -30,7 +30,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       final client = Supabase.instance.client;
       final rows = await client
           .from('tblInvoice')
-          .select('InvoiceID, UserID, BookingID, InvoiceNo, TotalAmount, Status, DateIssued, DueDate')
+          .select('InvoiceID, UserID, BookingID, InvoiceNo., TotalAmount, Status, DateIssued, DueDate')
           .order('DateIssued', ascending: false);
       final invoices = (rows as List)
           .map((row) => Map<String, dynamic>.from(row as Map))
@@ -77,7 +77,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final query = _search.toLowerCase();
     return _invoices.where((invoice) {
       final haystack =
-          '${invoice['InvoiceNo'] ?? ''} ${_clientName(invoice)} ${invoice['Status'] ?? ''}'
+          '${invoice['InvoiceNo.'] ?? ''} ${_clientName(invoice)} ${invoice['Status'] ?? ''}'
               .toLowerCase();
       return haystack.contains(query);
     }).toList();
@@ -198,7 +198,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    (invoice['InvoiceNo'] ?? 'Invoice').toString(),
+                    (invoice['InvoiceNo.'] ?? 'Invoice').toString(),
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,

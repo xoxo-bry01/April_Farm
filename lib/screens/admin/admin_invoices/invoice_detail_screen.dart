@@ -46,7 +46,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           .eq('InvoiceID', widget.invoice['InvoiceID'].toString());
       await logActivity(
         'invoice_updated',
-        'Invoice ${widget.invoice['InvoiceNo']} marked $newStatus',
+        'Invoice ${widget.invoice['InvoiceNo.']} marked $newStatus',
       );
       if (!mounted) return;
       setState(() => _status = newStatus);
@@ -100,7 +100,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 children: [
                   _buildDetailRow(
                     'Invoice No',
-                    (widget.invoice['InvoiceNo'] ?? '').toString(),
+                    (widget.invoice['InvoiceNo.'] ?? '').toString(),
                   ),
                   const SizedBox(height: 12),
                   _buildDetailRow('Customer', widget.clientName),

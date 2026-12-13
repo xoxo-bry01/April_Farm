@@ -1,9 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import 'customer_detail_screen.dart';
 
-class CustomersScreen extends StatelessWidget {
+/// Customer Directory: real accounts from tblUser.
+/// Admins are hidden. Search filters by name, email or username.
+class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
+
+  @override
+  State<CustomersScreen> createState() => _CustomersScreenState();
+}
+
+class _CustomersScreenState extends State<CustomersScreen> {
+  List<Map<String, dynamic>> _customers = [];
+  String _search = '';
+  bool _isLoading = true;
+  String? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCustomers();
+  }
+
+  Future<void> _loadCustomers() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('tblUser')
+          .select('UserID, FirstName, Surname, EmailAddress, Username, UserTypeID')
+          .neq('UserTypeID', '2d8f2149-ebc6-4f37-8779-fa989d3b71f9')
+          .order('FirstName', ascending: true);
+      if (!mounted) return;
+      setState(() {
+        _customers = (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Could not load customers: $e');
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = e.toString();
+      });
+    }
+  }
+
+  String _nameOf(Map<String, dynamic> customer) {
+    final name =
+        '${customer['FirstName'] ?? ''} ${customer['Surname'] ?? ''}'.trim();
+    if (name.isNotEmpty) return name;
+    final username = (customer['Username'] ?? '').toString();
+    if (username.isNotEmpty) return username;
+    return (customer['EmailAddress'] ?? 'Customer').toString();
+  }
+
+  List<Map<String, dynamic>> get _visible {
+    if (_search.isEmpty) return _customers;
+    final query = _search.toLowerCase();
+    return _customers.where((customer) {
+      final haystack =
+          '${_nameOf(customer)} ${customer['EmailAddress'] ?? ''} ${customer['Username'] ?? ''}'
+              .toLowerCase();
+      return haystack.contains(query);
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +92,7 @@ class CustomersScreen extends StatelessWidget {
               vertical: 8.0,
             ),
             child: TextField(
+              onChanged: (value) => setState(() => _search = value.trim()),
               style: const TextStyle(color: AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Search customers...',
@@ -49,26 +113,33 @@ class CustomersScreen extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16.0),
-              children: [
-                _buildCustomerCard(
-                  context,
-                  name: 'Sarah Jenkins',
-                  email: 'sarah.j@example.com',
-                  horse: 'Thunder',
-                  package: 'Full Livery',
-                ),
-                const SizedBox(height: 12),
-                _buildCustomerCard(
-                  context,
-                  name: 'Mark Thompson',
-                  email: 'm.thompson@example.com',
-                  horse: 'Bella',
-                  package: 'Arena Hire Only',
-                ),
-              ],
-            ),
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryOrange,
+                    ),
+                  )
+                : _visible.isEmpty
+                    ? Center(
+                        child: Text(
+                          _loadError == null
+                              ? 'No customers found.'
+                              : 'Could not load customers.',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16.0),
+                        itemCount: _visible.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final customer = _visible[index];
+                          return _buildCustomerCard(context, customer);
+                        },
+                      ),
           ),
         ],
       ),
@@ -76,22 +147,22 @@ class CustomersScreen extends StatelessWidget {
   }
 
   Widget _buildCustomerCard(
-    BuildContext context, {
-    required String name,
-    required String email,
-    required String horse,
-    required String package,
-  }) {
+    BuildContext context,
+    Map<String, dynamic> customer,
+  ) {
+    final name = _nameOf(customer);
+    final email = (customer['EmailAddress'] ?? '').toString();
+    final username = (customer['Username'] ?? '').toString();
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => CustomerDetailScreen(
+              userId: customer['UserID'].toString(),
               name: name,
               email: email,
-              horseName: horse,
-              packageType: package,
+              username: username,
             ),
           ),
         );
@@ -107,7 +178,7 @@ class CustomersScreen extends StatelessWidget {
             CircleAvatar(
               backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.2),
               child: Text(
-                name[0],
+                name.isEmpty ? '?' : name[0].toUpperCase(),
                 style: const TextStyle(
                   color: AppColors.primaryOrange,
                   fontWeight: FontWeight.bold,
@@ -135,15 +206,17 @@ class CustomersScreen extends StatelessWidget {
                       fontSize: 13,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Horse: $horse • $package',
-                    style: const TextStyle(
-                      color: AppColors.primaryOrange,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  if (username.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '@$username',
+                      style: const TextStyle(
+                        color: AppColors.primaryOrange,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

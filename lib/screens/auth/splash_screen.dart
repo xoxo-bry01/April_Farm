@@ -26,15 +26,15 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       backgroundColor: AppColors.background,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const AppLogo(size: 140),
-            const SizedBox(height: 24),
-            const Text(
+            AppLogo(size: 140),
+            SizedBox(height: 24),
+            Text(
               'APRIL FARM',
               style: TextStyle(
                 color: AppColors.textPrimary,
@@ -43,8 +43,8 @@ class _SplashScreenState extends State<SplashScreen> {
                 letterSpacing: 2,
               ),
             ),
-            const SizedBox(height: 8),
-            const Text(
+            SizedBox(height: 8),
+            Text(
               'Training • Arena Hire • Excellence',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),

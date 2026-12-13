@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../services/activity_log.dart';
 
 class AddBookingScreen extends StatefulWidget {
   const AddBookingScreen({super.key});
@@ -88,6 +89,15 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
         'ConfirmedDate': DateTime.now().toIso8601String(),
         'ExternalName': rider,
       });
+      final event = _events.firstWhere(
+        (e) => e['EventID'].toString() == _selectedEventId,
+        orElse: () => <String, dynamic>{},
+      );
+      final eventName = (event['EventName'] ?? 'an event').toString();
+      await logActivity(
+        'booking_created',
+        'Created booking for $rider: $eventName',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Booking created.')),
@@ -132,7 +142,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                   color: AppColors.primaryOrange,
                 ),
               )
-            : Padding(
+            : SingleChildScrollView(
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +171,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     const Text(
                       'Event',
                       style: TextStyle(
@@ -217,7 +226,6 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                             ),
                     ),
                     const SizedBox(height: 20),
-
                     const Text(
                       'Number of People',
                       style: TextStyle(
@@ -252,8 +260,7 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
                         ),
                       ],
                     ),
-                    const Spacer(),
-
+                    const SizedBox(height: 32),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(

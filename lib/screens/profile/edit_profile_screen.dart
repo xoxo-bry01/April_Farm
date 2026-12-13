@@ -147,9 +147,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'Surname': surname,
         'Username': username,
         'Telephone': _phoneController.text.trim(),
-        'DateOfBirth': _dateOfBirth == null
-            ? null
-            : _dateOfBirth!.toIso8601String().split('T').first,
+        'DateOfBirth': _dateOfBirth?.toIso8601String().split('T').first,
       }).eq('UserID', user.id);
 
       if (!mounted) return;

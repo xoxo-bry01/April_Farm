@@ -4,8 +4,7 @@ import '../../../app_colours.dart';
 import '../../../services/activity_log.dart';
 
 /// Create a real offer in tblOffer (Title, Description, StartDate,
-/// EndDate, CreatedBy). The old screen had text fields that were not
-/// connected to anything and a Save button that just closed the page.
+/// EndDate, CreatedBy).
 class CreateOfferScreen extends StatefulWidget {
   const CreateOfferScreen({super.key});
 
@@ -131,7 +130,7 @@ class _CreateOfferScreenState extends State<CreateOfferScreen> {
           ),
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
@@ -150,7 +149,7 @@ class _CreateOfferScreenState extends State<CreateOfferScreen> {
             _buildDateField('Start Date', _startDate, () => _pickDate(true)),
             const SizedBox(height: 16),
             _buildDateField('End Date', _endDate, () => _pickDate(false)),
-            const Spacer(),
+            const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(

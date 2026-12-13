@@ -4,7 +4,7 @@ import '../../../app_colours.dart';
 import '../../../services/activity_log.dart';
 
 /// Add a real livery to tblLivery (UserID, StartDate, EndDate).
-/// The owner is picked from real customer accounts in tblUser.
+/// The owner is picked from real accounts in tblUser.
 class AddLiveryScreen extends StatefulWidget {
   const AddLiveryScreen({super.key});
 
@@ -19,6 +19,7 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
   DateTime? _endDate;
   bool _isLoading = true;
   bool _isSaving = false;
+  String? _loadError;
 
   @override
   void initState() {
@@ -28,13 +29,14 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
 
   Future<void> _loadCustomers() async {
     try {
-      // Only customers, not admins or coaches — a livery belongs
-      // to a customer. Customer UserTypeID:
-      // 353c1319-11ce-4926-b488-586e04c73cce
+      // Everyone except admins can own a livery. Filtering to the
+      // exact Customer type hid real accounts whose type was not
+      // saved, so we exclude the Admin type instead.
+      // Admin UserTypeID: 2d8f2149-ebc6-4f37-8779-fa989d3b71f9
       final rows = await Supabase.instance.client
           .from('tblUser')
-          .select('UserID, FirstName, Surname, EmailAddress')
-          .eq('UserTypeID', '353c1319-11ce-4926-b488-586e04c73cce')
+          .select('UserID, FirstName, Surname, EmailAddress, UserTypeID')
+          .neq('UserTypeID', '2d8f2149-ebc6-4f37-8779-fa989d3b71f9')
           .order('FirstName', ascending: true);
       if (!mounted) return;
       setState(() {
@@ -46,7 +48,10 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
     } catch (e) {
       debugPrint('Could not load customers: $e');
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _loadError = e.toString();
+      });
     }
   }
 
@@ -157,7 +162,7 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
                   color: AppColors.primaryOrange,
                 ),
               )
-            : Padding(
+            : SingleChildScrollView(
                 padding: const EdgeInsets.all(20.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,11 +182,14 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: _customers.isEmpty
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 16),
                               child: Text(
-                                'No customers yet.',
-                                style: TextStyle(
+                                _loadError == null
+                                    ? 'No customers yet.'
+                                    : 'Could not load customers. Check the debug console.',
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -221,7 +229,7 @@ class _AddLiveryScreenState extends State<AddLiveryScreen> {
                     _buildDateField(
                         'End Date (leave blank if ongoing)', _endDate,
                         () => _pickDate(false)),
-                    const Spacer(),
+                    const SizedBox(height: 32),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(

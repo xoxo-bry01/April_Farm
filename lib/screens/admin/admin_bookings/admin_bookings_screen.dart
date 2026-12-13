@@ -173,11 +173,11 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                       );
                     }
                     if (snapshot.hasError) {
-                      return Center(
+                      return const Center(
                         child: Text(
                           'Could not load bookings. Please try again.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 15,
                           ),

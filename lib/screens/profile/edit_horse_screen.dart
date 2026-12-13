@@ -190,7 +190,7 @@ class _EditHorseScreenState extends State<EditHorseScreen> {
                         : Container(
                             width: 96,
                             height: 96,
-                            decoration: BoxDecoration(
+                            decoration: const BoxDecoration(
                               color: AppColors.cardSurface,
                               shape: BoxShape.circle,
                             ),

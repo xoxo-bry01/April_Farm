@@ -175,7 +175,7 @@ class _AddHorseScreenState extends State<AddHorseScreen> {
                     ? Container(
                         width: 96,
                         height: 96,
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.cardSurface,
                           shape: BoxShape.circle,
                         ),

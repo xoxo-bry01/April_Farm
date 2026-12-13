@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app_colours.dart';
+import '../../../services/activity_log.dart';
 
 const List<String> _shortMonths = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -199,13 +200,13 @@ class _AddEventScreenState extends State<AddEventScreen> {
         // No coach is assigned yet. Sent as empty on purpose.
         'Coach': null,
       });
+      await logActivity('event_created', 'Created event: "$name"');
       if (!mounted) return;
       _showMessage('Event added. Customers can now see and book it.');
       Navigator.pop(context);
     } catch (e) {
       debugPrint('Failed to add event: $e');
       if (!mounted) return;
-      // The technical detail only shows while developing (flutter run).
       final detail = kDebugMode ? ': $e' : '';
       _showMessage('Could not add the event$detail');
     } finally {

@@ -7,6 +7,7 @@ import '../../auth/login_screen.dart';
 import '../admin_arena_diary/arena_diary_screen.dart';
 import '../admin_bookings/add_booking_screen.dart';
 import '../admin_calendar/manage_availability_screen.dart';
+import '../admin_customers/customers_screen.dart';
 import '../admin_notifications/admin_notifications_screen.dart';
 import '../admin_notifications/send_notification_screen.dart';
 import 'add_event_screen.dart';
@@ -616,6 +617,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => const ArenaDiaryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(color: AppColors.background, height: 1),
+                  _buildActionTile(
+                    icon: Icons.people_outline,
+                    title: 'Customers',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CustomersScreen(),
                         ),
                       );
                     },

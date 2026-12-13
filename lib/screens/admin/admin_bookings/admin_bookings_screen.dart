@@ -235,9 +235,9 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Column(
+                                Expanded(
+                                  child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
@@ -251,6 +251,8 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       item['rider']!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: AppColors.textPrimary,
                                         fontWeight: FontWeight.bold,
@@ -260,13 +262,17 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       '${item['arena']} • ${item['date']}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 12,
                                       ),
                                     ),
                                   ],
+                                  ),
                                 ),
+                                const SizedBox(width: 12),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 10,

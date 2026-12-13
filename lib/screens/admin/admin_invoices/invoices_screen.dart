@@ -30,7 +30,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       final client = Supabase.instance.client;
       final rows = await client
           .from('tblInvoice')
-          .select('InvoiceID, UserID, BookingID, InvoiceNo., TotalAmount, Status, DateIssued, DueDate')
+          .select('InvoiceID, UserID, BookingID, "InvoiceNo.", TotalAmount, Status, DateIssued, DueDate')
           .order('DateIssued', ascending: false);
       final invoices = (rows as List)
           .map((row) => Map<String, dynamic>.from(row as Map))

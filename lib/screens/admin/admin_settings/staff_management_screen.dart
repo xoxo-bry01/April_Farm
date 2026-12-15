@@ -1,8 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 
-class StaffManagementScreen extends StatelessWidget {
+/// Staff: real admin and coach accounts from tblUser.
+/// Sharon works alone for now, so this may only show her.
+/// It is ready for the day she takes staff on.
+class StaffManagementScreen extends StatefulWidget {
   const StaffManagementScreen({super.key});
+
+  @override
+  State<StaffManagementScreen> createState() => _StaffManagementScreenState();
+}
+
+class _StaffManagementScreenState extends State<StaffManagementScreen> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  static const _adminType = '2d8f2149-ebc6-4f37-8779-fa989d3b71f9';
+  static const _coachType = 'f037a6c9-febf-4a17-8d97-b2a6fd4ab646';
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _loadStaff();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadStaff() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('tblUser')
+          .select('FirstName, Surname, EmailAddress, UserTypeID')
+          .inFilter('UserTypeID', [_adminType, _coachType])
+          .order('FirstName', ascending: true);
+      return (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load staff: $e');
+      return [];
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,59 +47,88 @@ class StaffManagementScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: const Text(
-          'Staff Management',
+          'Staff',
           style: TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
+            fontSize: 22,
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16.0),
-        children: [
-          _buildStaffCard(
-            name: 'Emma Watson',
-            role: 'Yard Manager',
-            email: 'emma@highlandstables.co.uk',
-          ),
-          const SizedBox(height: 12),
-          _buildStaffCard(
-            name: 'James Miller',
-            role: 'Groom',
-            email: 'james@highlandstables.co.uk',
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primaryOrange,
-        onPressed: () {},
-        child: const Icon(Icons.person_add, color: Colors.white),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primaryOrange,
+              ),
+            );
+          }
+          final staff = snapshot.data ?? [];
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Team',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Admin and coach accounts. Ready for when the team grows.',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (staff.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardSurface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text(
+                    'No staff accounts yet.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                )
+              else
+                for (final person in staff) ...[
+                  _buildStaffCard(person),
+                  const SizedBox(height: 12),
+                ],
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildStaffCard({
-    required String name,
-    required String role,
-    required String email,
-  }) {
+  Widget _buildStaffCard(Map<String, dynamic> person) {
+    final name =
+        '${person['FirstName'] ?? ''} ${person['Surname'] ?? ''}'.trim();
+    final role =
+        person['UserTypeID']?.toString() == _adminType ? 'Admin' : 'Coach';
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.2),
+            backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.18),
             child: Text(
-              name[0],
+              name.isEmpty ? '?' : name[0].toUpperCase(),
               style: const TextStyle(
                 color: AppColors.primaryOrange,
                 fontWeight: FontWeight.bold,
@@ -76,31 +141,37 @@ class StaffManagementScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  name.isEmpty ? 'Staff member' : name,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  role,
-                  style: const TextStyle(
-                    color: AppColors.primaryOrange,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  email,
+                  (person['EmailAddress'] ?? '').toString(),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
               ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: AppColors.statusGreen.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              role,
+              style: const TextStyle(
+                color: AppColors.statusGreen,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

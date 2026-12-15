@@ -3,7 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import '../../../app_logo.dart';
 import '../../../models/booking.dart';
-import '../../auth/login_screen.dart';
+import '../../../services/activity_log.dart';
+import '../admin_settings/admin_settings_screen.dart';
 import '../admin_arena_diary/arena_diary_screen.dart';
 import '../admin_bookings/add_booking_screen.dart';
 import '../admin_calendar/manage_availability_screen.dart';
@@ -11,6 +12,7 @@ import '../admin_customers/customers_screen.dart';
 import '../admin_invoices/invoices_screen.dart';
 import '../admin_notifications/admin_notifications_screen.dart';
 import '../admin_notifications/send_notification_screen.dart';
+import '../admin_offers/offers_screen.dart';
 import 'add_event_screen.dart';
 
 const List<String> _fullWeekdays = [
@@ -366,6 +368,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     int todayCount = 0;
     int confirmedCount = 0;
     int cancelledCount = 0;
+    final pending = <Booking>[];
+    final todayBookings = <Booking>[];
     for (final row in (rows as List)) {
       final booking =
           Booking.fromJson(Map<String, dynamic>.from(row as Map));
@@ -373,12 +377,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         cancelledCount++;
         continue;
       }
-      confirmedCount++;
       final resolved = await Booking.resolveDisplayInfo(booking);
+      if (booking.status == 'Pending') {
+        pending.add(resolved);
+      } else {
+        confirmedCount++;
+      }
       final date = resolved.sessionOrEventDate;
       if (date != null &&
           DateTime(date.year, date.month, date.day) == today) {
         todayCount++;
+        todayBookings.add(resolved);
       }
     }
 
@@ -413,6 +422,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       confirmedBookings: confirmedCount,
       cancellations: cancelledCount,
       activeOffers: activeOffers,
+      pendingBookings: pending,
+      todayBookings: todayBookings,
     );
   }
 
@@ -432,7 +443,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             AppLogo(size: 34),
             SizedBox(width: 10),
             Text(
-              'Dashboard',
+              'April Farm Admin',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.bold,
@@ -457,12 +468,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Log out',
+            tooltip: 'Settings',
             icon: const Icon(
-              Icons.logout,
+              Icons.settings_outlined,
               color: AppColors.textPrimary,
             ),
-            onPressed: () => _confirmLogout(context),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AdminSettingsScreen(),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -547,8 +565,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               },
             ),
             const SizedBox(height: 28),
+            FutureBuilder<_DashboardStats>(
+              future: _future,
+              builder: (context, snapshot) =>
+                  _buildPendingSection(snapshot.data),
+            ),
+            const SizedBox(height: 28),
+            FutureBuilder<_DashboardStats>(
+              future: _future,
+              builder: (context, snapshot) =>
+                  _buildLiveArenaSection(snapshot.data),
+            ),
+            const SizedBox(height: 28),
             const Text(
-              'Quick Actions',
+              'Quick Operations',
               style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
@@ -557,12 +587,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const SizedBox(height: 12),
             GridView.count(
-              crossAxisCount: 2,
+              crossAxisCount: 4,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 2.4,
+              childAspectRatio: 0.82,
               children: [
                 _buildActionTile(
                   icon: Icons.event_available_outlined,
@@ -609,6 +639,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   color: const Color(0xFF34D399),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const CustomersScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.local_offer_outlined,
+                  title: 'Offers',
+                  color: AppColors.amber,
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const OffersScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.receipt_long_outlined,
@@ -699,50 +736,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context) async {
-    final shouldLogOut = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.cardSurface,
-        title: const Text(
-          'Log out?',
-          style: TextStyle(color: AppColors.textPrimary),
-        ),
-        content: const Text(
-          'You will need to sign in again to manage April Farm.',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Log Out',
-              style: TextStyle(color: AppColors.primaryOrange),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldLogOut != true) return;
-
-    await Supabase.instance.client.auth.signOut();
-    if (!context.mounted) return;
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
-  }
-
   Widget _buildChip({
     required IconData icon,
     required String label,
@@ -823,41 +816,286 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }) {
     return Material(
       color: AppColors.cardSurface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
           ),
-          child: Row(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Icon(icon, color: color, size: 26),
+              const SizedBox(height: 7),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _setBookingStatus(Booking booking, String status) async {
+    if (booking.bookingId == null) return;
+    try {
+      await Supabase.instance.client
+          .from('tblBooking')
+          .update({'Status': status})
+          .eq('BookingID', booking.bookingId!);
+      await logActivity(
+        status == 'Confirmed' ? 'booking_approved' : 'booking_cancelled',
+        '${status == 'Confirmed' ? 'Approved' : 'Declined'} booking: ${booking.displayTitle}',
+      );
+      if (!mounted) return;
+      setState(() {
+        _future = _loadStats();
+        _activityFuture = _loadRecentActivity();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Booking $status.')),
+      );
+    } catch (e) {
+      debugPrint('Could not update booking: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not update that booking.')),
+      );
+    }
+  }
+
+  Widget _buildPendingSection(_DashboardStats? stats) {
+    final pending = stats?.pendingBookings ?? const <Booking>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pending Approvals (${pending.length})',
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (pending.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.cardSurface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Text(
+              'Nothing waiting for approval right now.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          )
+        else
+          for (final booking in pending.take(3)) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primaryOrange.withValues(alpha: 0.22),
+                    AppColors.cardSurface,
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppColors.primaryOrange.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    booking.displayTitle,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      if (booking.sessionOrEventDate != null)
+                        '${booking.sessionOrEventDate!.day}/${booking.sessionOrEventDate!.month}/${booking.sessionOrEventDate!.year}',
+                      if (booking.sessionOrEventTime != null)
+                        booking.sessionOrEventTime!,
+                      '${booking.numberOfPeople} guest(s)',
+                    ].join(' • '),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryOrange,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () =>
+                              _setBookingStatus(booking, 'Confirmed'),
+                          child: const Text(
+                            'Approve',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () =>
+                              _setBookingStatus(booking, 'Cancelled'),
+                          child: const Text(
+                            'Decline',
+                            style: TextStyle(color: AppColors.textPrimary),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildLiveArenaSection(_DashboardStats? stats) {
+    final bookings = stats?.todayBookings ?? const <Booking>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Live Arena Status',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.cardSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          ),
+          child: bookings.isEmpty
+              ? const Text(
+                  'No bookings in the arena today.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 13,
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (int i = 0; i < bookings.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: bookings[i].status == 'Pending'
+                                  ? AppColors.amber
+                                  : AppColors.statusGreen,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  bookings[i].displayTitle,
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (bookings[i].sessionOrEventTime != null)
+                                  Text(
+                                    bookings[i].sessionOrEventTime!,
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (bookings[i].status == 'Pending'
+                                      ? AppColors.amber
+                                      : AppColors.statusGreen)
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              bookings[i].status.toUpperCase(),
+                              style: TextStyle(
+                                color: bookings[i].status == 'Pending'
+                                    ? AppColors.amber
+                                    : AppColors.statusGreen,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }
@@ -867,11 +1105,15 @@ class _DashboardStats {
   final int confirmedBookings;
   final int cancellations;
   final int activeOffers;
+  final List<Booking> pendingBookings;
+  final List<Booking> todayBookings;
 
   const _DashboardStats({
     required this.bookingsToday,
     required this.confirmedBookings,
     required this.cancellations,
     required this.activeOffers,
+    this.pendingBookings = const [],
+    this.todayBookings = const [],
   });
 }

@@ -4,7 +4,7 @@ import 'admin_bookings/admin_bookings_screen.dart';
 import 'admin_home/admin_dashboard_screen.dart';
 import 'admin_arena_diary/arena_diary_screen.dart';
 import 'livery_home/livery_home_screen.dart';
-import 'admin_offers/offers_screen.dart';
+import 'admin_settings/staff_management_screen.dart';
 
 class AdminNavigationScreen extends StatefulWidget {
   const AdminNavigationScreen({super.key});
@@ -21,7 +21,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
     const AdminBookingsScreen(),
     const ArenaDiaryScreen(),
     const LiveryHomeScreen(),
-    const OffersScreen(),
+    const StaffManagementScreen(),
   ];
 
   @override
@@ -35,7 +35,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
             _currentIndex = index;
           });
         },
-        backgroundColor: AppColors.cardSurface,
+        backgroundColor: AppColors.background,
         selectedItemColor: AppColors.primaryOrange,
         unselectedItemColor: AppColors.textSecondary,
         type: BottomNavigationBarType.fixed,
@@ -53,7 +53,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
           BottomNavigationBarItem(
             icon: Icon(Icons.calendar_month_outlined),
             activeIcon: Icon(Icons.calendar_month),
-            label: 'Arena Diary',
+            label: 'Schedule',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.pets_outlined),
@@ -61,9 +61,9 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
             label: 'Livery',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.local_offer_outlined),
-            activeIcon: Icon(Icons.local_offer),
-            label: 'Offers',
+            icon: Icon(Icons.people_outline),
+            activeIcon: Icon(Icons.people),
+            label: 'Staff',
           ),
         ],
       ),

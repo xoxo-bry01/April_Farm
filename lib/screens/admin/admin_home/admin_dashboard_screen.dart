@@ -472,72 +472,77 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              "Today's Overview",
+              'Welcome back 👋',
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 18,
+                fontSize: 26,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              todayText,
-              style: const TextStyle(
+            const Text(
+              'Farm & Livery Operations • Today\'s Overview',
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildChip(
+                  icon: Icons.calendar_today_outlined,
+                  label: todayText,
+                  color: AppColors.textSecondary,
+                ),
+                _buildChip(
+                  icon: Icons.circle,
+                  label: 'April Farm • Headley',
+                  color: AppColors.statusGreen,
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             FutureBuilder<_DashboardStats>(
               future: _future,
               builder: (context, snapshot) {
                 final stats = snapshot.data;
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: stats == null
-                                ? '—'
-                                : '${stats.bookingsToday}',
-                            subtitle: 'Bookings Today',
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: stats == null
-                                ? '—'
-                                : '${stats.confirmedBookings}',
-                            subtitle: 'Confirmed Bookings',
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: stats == null
-                                ? '—'
-                                : '${stats.activeOffers}',
-                            subtitle: 'Active Offers',
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildMetricCard(
-                            title: stats == null
-                                ? '—'
-                                : '${stats.cancellations}',
-                            subtitle: 'Cancellations',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                String value(int? v) => v == null ? '—' : '$v';
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildMetricCard(
+                        icon: Icons.calendar_month_outlined,
+                        title: value(stats?.bookingsToday),
+                        subtitle: 'Bookings Today',
+                        color: AppColors.primaryOrange,
+                      ),
+                      const SizedBox(width: 12),
+                      _buildMetricCard(
+                        icon: Icons.verified_outlined,
+                        title: value(stats?.confirmedBookings),
+                        subtitle: 'Confirmed Bookings',
+                        color: AppColors.statusGreen,
+                      ),
+                      const SizedBox(width: 12),
+                      _buildMetricCard(
+                        icon: Icons.local_offer_outlined,
+                        title: value(stats?.activeOffers),
+                        subtitle: 'Active Offers',
+                        color: const Color(0xFFF59E0B),
+                      ),
+                      const SizedBox(width: 12),
+                      _buildMetricCard(
+                        icon: Icons.cancel_outlined,
+                        title: value(stats?.cancellations),
+                        subtitle: 'Cancellations',
+                        color: AppColors.statusRed,
+                      ),
+                    ],
+                  ),
                 );
               },
             ),
@@ -551,105 +556,68 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.cardSurface,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  _buildActionTile(
-                    icon: Icons.event_available_outlined,
-                    title: 'Add Event',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const AddEventScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.add,
-                    title: 'Add Booking',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const AddBookingScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.event_busy_outlined,
-                    title: 'Manage Availability',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ManageAvailabilityScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.send_outlined,
-                    title: 'Send Notification',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const SendNotificationScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.calendar_month_outlined,
-                    title: 'View Calendar',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const ArenaDiaryScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.people_outline,
-                    title: 'Customers',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CustomersScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(color: AppColors.background, height: 1),
-                  _buildActionTile(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'Invoices',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const InvoicesScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 2.4,
+              children: [
+                _buildActionTile(
+                  icon: Icons.event_available_outlined,
+                  title: 'Add Event',
+                  color: AppColors.primaryOrange,
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const AddEventScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.add_circle_outline,
+                  title: 'Add Booking',
+                  color: AppColors.statusGreen,
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const AddBookingScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.event_busy_outlined,
+                  title: 'Availability',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const ManageAvailabilityScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.send_outlined,
+                  title: 'Notify',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SendNotificationScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.calendar_month_outlined,
+                  title: 'Calendar',
+                  color: const Color(0xFFA78BFA),
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const ArenaDiaryScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.people_outline,
+                  title: 'Customers',
+                  color: const Color(0xFF34D399),
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const CustomersScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Invoices',
+                  color: const Color(0xFFF472B6),
+                  onTap: () => Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const InvoicesScreen())),
+                ),
+              ],
             ),
             const SizedBox(height: 28),
             Row(
@@ -775,30 +743,71 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget _buildMetricCard({required String title, required String subtitle}) {
+  Widget _buildChip({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: icon == Icons.circle ? 8 : 14),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color == AppColors.textSecondary
+                  ? AppColors.textPrimary
+                  : color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+  }) {
+    return Container(
+      width: 150,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 10),
           Text(
             subtitle,
             style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(
+              color: color,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
             ),
           ),
         ],
@@ -809,24 +818,46 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildActionTile({
     required IconData icon,
     required String title,
+    required Color color,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: AppColors.primaryOrange, size: 22),
-      title: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
+    return Material(
+      color: AppColors.cardSurface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: AppColors.textSecondary,
-        size: 20,
-      ),
-      onTap: onTap,
     );
   }
 }

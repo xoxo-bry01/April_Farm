@@ -39,6 +39,8 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
         selectedItemColor: AppColors.primaryOrange,
         unselectedItemColor: AppColors.textSecondary,
         type: BottomNavigationBarType.fixed,
+        selectedFontSize: 11,
+        unselectedFontSize: 10,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.dashboard_outlined),

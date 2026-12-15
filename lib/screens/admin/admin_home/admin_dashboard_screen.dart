@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import '../../../app_logo.dart';
@@ -13,6 +15,7 @@ import '../admin_invoices/invoices_screen.dart';
 import '../admin_notifications/admin_notifications_screen.dart';
 import '../admin_notifications/send_notification_screen.dart';
 import '../admin_offers/offers_screen.dart';
+import '../admin_bookings/admin_bookings_screen.dart';
 import 'add_event_screen.dart';
 
 const List<String> _fullWeekdays = [
@@ -34,12 +37,75 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   late Future<_DashboardStats> _future;
   late Future<List<Map<String, dynamic>>> _activityFuture;
+  String _adminName = 'Owner';
+  String? _weatherLabel;
 
   @override
   void initState() {
     super.initState();
     _future = _loadStats();
     _activityFuture = _loadRecentActivity();
+    _loadAdminName();
+    _loadWeather();
+  }
+
+
+  Future<void> _loadAdminName() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    try {
+      final row = await Supabase.instance.client
+          .from('tblUser')
+          .select('FirstName, Surname')
+          .eq('UserID', user.id)
+          .maybeSingle();
+      if (row == null || !mounted) return;
+      final name =
+          '${row['FirstName'] ?? ''} ${row['Surname'] ?? ''}'.trim();
+      if (name.isNotEmpty) setState(() => _adminName = name);
+    } catch (e) {
+      debugPrint('Could not load admin name: $e');
+    }
+  }
+
+  Future<void> _loadWeather() async {
+    try {
+      // Headley, Newbury approx. Open-Meteo needs no API key.
+      final uri = Uri.parse(
+        'https://api.open-meteo.com/v1/forecast?latitude=51.35&longitude=-1.28&current=temperature_2m,weather_code',
+      );
+      final response = await http.get(uri).timeout(
+            const Duration(seconds: 8),
+          );
+      if (response.statusCode != 200) return;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final current = data['current'] as Map<String, dynamic>?;
+      if (current == null || !mounted) return;
+      final temp = (current['temperature_2m'] as num?)?.round();
+      final code = (current['weather_code'] as num?)?.toInt() ?? -1;
+      final label = switch (code) {
+        0 => 'Sunny',
+        1 || 2 => 'Partly cloudy',
+        3 => 'Cloudy',
+        45 || 48 => 'Foggy',
+        >= 51 && <= 67 => 'Rain',
+        >= 71 && <= 77 => 'Snow',
+        >= 80 && <= 82 => 'Showers',
+        >= 95 => 'Thunderstorm',
+        _ => 'Weather',
+      };
+      setState(() => _weatherLabel = '$label • $temp°C • Headley');
+    } catch (e) {
+      debugPrint('Could not load weather: $e');
+    }
+  }
+
+  String get _initials {
+    final parts =
+        _adminName.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'O';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
   Future<List<Map<String, dynamic>>> _loadRecentActivity() async {
@@ -453,6 +519,40 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ],
         ),
         actions: [
+          CircleAvatar(
+            radius: 17,
+            backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.2),
+            child: Text(
+              _initials,
+              style: const TextStyle(
+                color: AppColors.primaryOrange,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _adminName.split(' ').first,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+              const Text(
+                '(Owner)',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
           IconButton(
             icon: const Icon(
               Icons.notifications_outlined,
@@ -516,8 +616,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   color: AppColors.textSecondary,
                 ),
                 _buildChip(
+                  icon: Icons.wb_sunny_outlined,
+                  label: _weatherLabel ?? 'Headley weather…',
+                  color: AppColors.amber,
+                ),
+                _buildChip(
                   icon: Icons.circle,
-                  label: 'April Farm • Headley',
+                  label: 'System Status: Arenas Open',
                   color: AppColors.statusGreen,
                 ),
               ],
@@ -604,14 +709,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.add_circle_outline,
                   title: 'Add Booking',
-                  color: AppColors.statusGreen,
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AddBookingScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.event_busy_outlined,
                   title: 'Availability',
-                  color: const Color(0xFFF59E0B),
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -620,7 +725,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.send_outlined,
                   title: 'Notify',
-                  color: const Color(0xFF38BDF8),
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -629,28 +734,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.calendar_month_outlined,
                   title: 'Calendar',
-                  color: const Color(0xFFA78BFA),
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ArenaDiaryScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.people_outline,
                   title: 'Customers',
-                  color: const Color(0xFF34D399),
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const CustomersScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.local_offer_outlined,
                   title: 'Offers',
-                  color: AppColors.amber,
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const OffersScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.receipt_long_outlined,
                   title: 'Invoices',
-                  color: const Color(0xFFF472B6),
+                  color: AppColors.primaryOrange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const InvoicesScreen())),
                 ),
@@ -882,13 +987,31 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Pending Approvals (${pending.length})',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Pending Approvals (${pending.length})',
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AdminBookingsScreen(),
+                ),
+              ),
+              child: const Text(
+                'View All',
+                style: TextStyle(color: AppColors.primaryOrange),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         if (pending.isEmpty)

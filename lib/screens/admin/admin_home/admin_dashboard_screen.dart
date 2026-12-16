@@ -564,7 +564,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(14.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -572,11 +572,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               'Welcome back 👋',
               style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 26,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             const Text(
               'Farm & Livery Operations • Today\'s Overview',
               style: TextStyle(
@@ -585,26 +585,29 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
                 _buildChip(
                   icon: Icons.calendar_today_outlined,
                   label: todayText,
                   color: AppColors.textSecondary,
                 ),
+                const SizedBox(width: 8),
                 _buildChip(
                   icon: Icons.wb_sunny_outlined,
                   label: _weatherLabel ?? 'Headley weather…',
                   color: AppColors.amber,
                 ),
+                const SizedBox(width: 8),
                 _buildChip(
                   icon: Icons.circle,
-                  label: 'System Status: Arenas Open',
+                  label: 'System Status: All Arenas Open',
                   color: AppColors.statusGreen,
                 ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 18),
             FutureBuilder<_DashboardStats>(
@@ -859,17 +862,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     required Color color,
   }) {
     return Container(
-      width: 150,
-      padding: const EdgeInsets.all(16),
+      width: 104,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 22),
+          Icon(icon, color: color, size: 18),
           const SizedBox(height: 10),
           Text(
             subtitle,
@@ -883,7 +886,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             title,
             style: TextStyle(
               color: color,
-              fontSize: 26,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -1099,6 +1102,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+
+  String _liveLabel(Booking booking) {
+    if (booking.status == 'Pending') return 'PENDING';
+    final time = booking.sessionOrEventTime ?? '';
+    final match = RegExp(r'(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})')
+        .firstMatch(time);
+    if (match == null) return booking.status.toUpperCase();
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day,
+        int.parse(match.group(1)!), int.parse(match.group(2)!));
+    final end = DateTime(now.year, now.month, now.day,
+        int.parse(match.group(3)!), int.parse(match.group(4)!));
+    if (now.isBefore(start)) return 'UPCOMING';
+    if (now.isAfter(end)) return 'COMPLETED';
+    return 'IN PROGRESS';
+  }
+
   Widget _buildLiveArenaSection(_DashboardStats? stats) {
     final bookings = stats?.todayBookings ?? const <Booking>[];
     return Column(
@@ -1108,7 +1128,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           'Live Arena Status',
           style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -1181,7 +1201,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              bookings[i].status.toUpperCase(),
+                              _liveLabel(bookings[i]),
                               style: TextStyle(
                                 color: bookings[i].status == 'Pending'
                                     ? AppColors.amber

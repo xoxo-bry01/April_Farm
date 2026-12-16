@@ -180,6 +180,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                     _buildBookingList(_filterBookings(false),
                         isUpcoming: false),
                   ],
+                  ),
                 ),
               ],
             ),

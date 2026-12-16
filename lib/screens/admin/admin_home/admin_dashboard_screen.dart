@@ -506,7 +506,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         elevation: 0,
         title: const Row(
           children: [
-            AppLogo(size: 34),
+            AppLogo(size: 42),
             SizedBox(width: 10),
             Text(
               'April Farm Admin',

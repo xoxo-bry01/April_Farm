@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,7 +11,7 @@ import '../../providers/booking_provider.dart';
 import '../booking/booking_service_screen.dart';
 import '../booking/events_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
-import 'offer_details_screen.dart';
+import '../notifications/notifications_screen.dart';
 
 const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const List<String> _months = [
@@ -26,15 +28,18 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   String? _firstName;
+  String? _weatherLabel;
+  List<Map<String, dynamic>> _events = [];
 
   @override
   void initState() {
     super.initState();
     _loadFirstName();
+    _loadWeather();
+    _loadEvents();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadBookings());
   }
 
-  /// Loads the signed-in customer's first name from tblUser.
   Future<void> _loadFirstName() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
@@ -54,7 +59,57 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Loads the customer's real bookings so the upcoming card is accurate.
+  Future<void> _loadWeather() async {
+    try {
+      final uri = Uri.parse(
+        'https://api.open-meteo.com/v1/forecast?latitude=51.35&longitude=-1.28&current=temperature_2m,weather_code',
+      );
+      final response =
+          await http.get(uri).timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final current = data['current'] as Map<String, dynamic>?;
+      if (current == null || !mounted) return;
+      final temp = (current['temperature_2m'] as num?)?.round();
+      final code = (current['weather_code'] as num?)?.toInt() ?? -1;
+      final label = switch (code) {
+        0 => 'Sunny',
+        1 || 2 => 'Partly cloudy',
+        3 => 'Cloudy',
+        45 || 48 => 'Foggy',
+        >= 51 && <= 67 => 'Rain',
+        >= 71 && <= 77 => 'Snow',
+        >= 80 && <= 82 => 'Showers',
+        >= 95 => 'Thunderstorm',
+        _ => 'Weather',
+      };
+      setState(() => _weatherLabel = '$label • $temp°C • Headley');
+    } catch (e) {
+      debugPrint('Could not load weather: $e');
+    }
+  }
+
+  Future<void> _loadEvents() async {
+    try {
+      final today = DateTime.now();
+      final rows = await Supabase.instance.client
+          .from('tblEvent')
+          .select('EventID, EventName, Date, StartTime, EndTime, Price, MaxParticipants')
+          .gte('Date',
+              '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}')
+          .order('Date', ascending: true)
+          .limit(5);
+      if (!mounted) return;
+      setState(() {
+        _events = (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
+      });
+    } catch (e) {
+      debugPrint('Could not load events for Home: $e');
+    }
+  }
+
   Future<void> _loadBookings() async {
     if (!mounted) return;
     try {
@@ -68,188 +123,162 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${_weekdays[date.weekday - 1]} ${date.day} ${_months[date.month - 1]} ${date.year}';
   }
 
+  void _open(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final greeting = _firstName == null ? 'Hello 👋' : 'Hello, $_firstName 👋';
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(14.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header: logo + greeting
               Row(
                 children: [
-                  const AppLogo(size: 46),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          greeting,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Text(
-                          'Welcome back to April Farm',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
+                  const AppLogo(size: 40),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'April Farm',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.notifications_outlined,
+                      color: AppColors.textPrimary,
+                    ),
+                    onPressed: () => _open(const NotificationsScreen()),
+                  ),
+                  CircleAvatar(
+                    radius: 17,
+                    backgroundColor:
+                        AppColors.primaryOrange.withValues(alpha: 0.2),
+                    child: Text(
+                      (_firstName ?? 'A')[0].toUpperCase(),
+                      style: const TextStyle(
+                        color: AppColors.primaryOrange,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-
-              // Hero image
-              _buildHero(context),
-              const SizedBox(height: 20),
-
-              // Special Offer Banner
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const OfferDetailsScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.primaryOrange.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'SPECIAL OFFER',
-                              style: TextStyle(
-                                color: AppColors.primaryOrange,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              '10% OFF All Arena Hire',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'This weekend only!',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryOrange,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const BookingServiceScreen(),
-                                  ),
-                                );
-                              },
-                              child: const Text(
-                                'Book Now',
-                                style: TextStyle(color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.local_offer,
-                        color: AppColors.primaryOrange,
-                        size: 48,
-                      ),
-                    ],
-                  ),
+              const SizedBox(height: 18),
+              Text(
+                greeting,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildChip(
+                      Icons.wb_sunny_outlined,
+                      _weatherLabel ?? 'Headley weather…',
+                      AppColors.amber,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildChip(
+                      Icons.location_on_outlined,
+                      'Headley, Newbury',
+                      AppColors.statusGreen,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildNextBooking(context),
               const SizedBox(height: 24),
               const Text(
                 'Quick Actions',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 12),
-
-              // Quick Action Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 2.6,
                 children: [
                   _buildQuickAction(
-                    icon: Icons.bookmark_add_outlined,
+                    icon: Icons.school_outlined,
                     label: 'Book Lesson',
+                    color: AppColors.primaryOrange,
                     onTap: () => _open(const BookingServiceScreen()),
                   ),
                   _buildQuickAction(
                     icon: Icons.stadium_outlined,
                     label: 'Arena Hire',
+                    color: AppColors.statusGreen,
                     onTap: () => _open(const BookingServiceScreen()),
                   ),
                   _buildQuickAction(
                     icon: Icons.groups_outlined,
                     label: 'Clinics',
+                    color: AppColors.sky,
                     onTap: () => _open(const EventTypesScreen()),
                   ),
                   _buildQuickAction(
-                    icon: Icons.emoji_emotions_outlined,
-                    label: 'Youngstars',
-                    onTap: () => _open(const EventTypesScreen()),
+                    icon: Icons.home_outlined,
+                    label: 'Horse Livery',
+                    color: AppColors.violet,
+                    onTap: () => _open(const BookingServiceScreen()),
                   ),
                 ],
               ),
-
               const SizedBox(height: 24),
               const Text(
-                'Upcoming Booking',
+                'Upcoming Events & Clinics',
                 style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 12),
-
-              _buildUpcomingBooking(context),
+              if (_events.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.cardSurface,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text(
+                    'No upcoming events right now. Check back soon.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                )
+              else
+                for (final event in _events) ...[
+                  _buildEventCard(event),
+                  const SizedBox(height: 12),
+                ],
             ],
           ),
         ),
@@ -257,98 +286,36 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _open(Widget screen) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
-  }
-
-  /// Arena photo with a dark fade, the farm name and a Book Now button.
-  Widget _buildHero(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: SizedBox(
-        height: 210,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.asset(
-              'Assets/Images/arena.jpg',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  color: AppColors.cardSurface,
-                  child: const Icon(
-                    Icons.landscape_outlined,
-                    color: AppColors.textSecondary,
-                    size: 48,
-                  ),
-                );
-              },
+  Widget _buildChip(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 14),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.transparent, Color(0xCC000000)],
-                  stops: [0.35, 1.0],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'April Farm',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Training • Arena Hire • Excellence',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryOrange,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    onPressed: () => _open(const BookingServiceScreen()),
-                    child: const Text(
-                      'Book Now',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  /// The customer's next real booking (from tblBooking), or an empty state.
-  Widget _buildUpcomingBooking(BuildContext context) {
+  Widget _buildNextBooking(BuildContext context) {
     final bookings = context.watch<BookingProvider>().userBookings;
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
-
     final upcoming = bookings
         .where(
           (b) =>
@@ -362,26 +329,47 @@ class _HomeScreenState extends State<HomeScreen> {
     if (upcoming.isEmpty) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.cardSurface,
-          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(
+            colors: [Color(0xFF14532D), Color(0xFF0B2E1B)],
+          ),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'No upcoming bookings yet',
+            const Text(
+              'Next Booking',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Nothing booked yet',
               style: TextStyle(
-                color: AppColors.textPrimary,
+                color: Colors.white,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
-                fontSize: 15,
               ),
             ),
-            SizedBox(height: 4),
-            Text(
+            const SizedBox(height: 4),
+            const Text(
               'Book a lesson, arena hire or clinic and it will show up here.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryOrange,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              onPressed: () => _open(const BookingServiceScreen()),
+              child: const Text(
+                'Book Now',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -389,58 +377,146 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final Booking booking = upcoming.first;
-    final details = [
-      _formatDate(booking.sessionOrEventDate!),
-      if (booking.sessionOrEventTime != null) booking.sessionOrEventTime!,
-    ].join(' • ');
+    final days = booking.sessionOrEventDate!.difference(todayStart).inDays;
+    final countdown = days == 0
+        ? 'Today'
+        : days == 1
+            ? 'Tomorrow'
+            : 'In $days days';
+    return GestureDetector(
+      onTap: () => _open(BookingDetailScreen(booking: booking)),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF166534), Color(0xFF0B2E1B)],
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Next Booking',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              booking.displayTitle,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '📅 ${_formatDate(booking.sessionOrEventDate!)}'
+              '${booking.sessionOrEventTime != null ? ' • ${booking.sessionOrEventTime}' : ''}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              '📍 April Farm, Headley',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '● $countdown • ${booking.status}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
+  Widget _buildEventCard(Map<String, dynamic> event) {
+    final date = DateTime.tryParse('${event['Date'] ?? ''}');
+    final price = event['Price'];
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            backgroundColor: AppColors.primaryOrange,
-            child: Icon(Icons.event_available, color: Colors.white),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.asset(
+              'Assets/Images/arena.jpg',
+              width: 72,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 72,
+                height: 72,
+                color: AppColors.deepGreen,
+                child: const Icon(Icons.landscape_outlined,
+                    color: Colors.white70),
+              ),
+            ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  booking.displayTitle,
+                  (event['EventName'] ?? 'Event').toString(),
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  details,
+                  [
+                    if (date != null) _formatDate(date),
+                    if (price != null) '£$price',
+                  ].join(' • '),
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
+                const SizedBox(height: 10),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryOrange,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  onPressed: () => _open(const EventTypesScreen()),
+                  child: const Text(
+                    'Book Now',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
               ],
-            ),
-          ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppColors.primaryOrange),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            onPressed: () => _open(BookingDetailScreen(booking: booking)),
-            child: const Text(
-              'View',
-              style: TextStyle(color: AppColors.primaryOrange),
             ),
           ),
         ],
@@ -451,26 +527,38 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildQuickAction({
     required IconData icon,
     required String label,
+    required Color color,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.cardSurface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, color: AppColors.primaryOrange, size: 26),
+    return Material(
+      color: AppColors.cardSurface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
           ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

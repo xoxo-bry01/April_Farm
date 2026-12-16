@@ -11,7 +11,9 @@ import '../../providers/booking_provider.dart';
 import '../booking/booking_service_screen.dart';
 import '../booking/events_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
+import '../livery/my_livery_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../profile/profile_screen.dart';
 
 const List<String> _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const List<String> _months = [
@@ -94,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final today = DateTime.now();
       final rows = await Supabase.instance.client
           .from('tblEvent')
-          .select('EventID, EventName, Date, StartTime, EndTime, Price, MaxParticipants')
+          .select('EventID, EventName, Date, StartTime, EndTime, EventPrice, Capacity')
           .gte('Date',
               '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}')
           .order('Date', ascending: true)
@@ -159,7 +161,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     onPressed: () => _open(const NotificationsScreen()),
                   ),
-                  CircleAvatar(
+                  GestureDetector(
+                    onTap: () => _open(const ProfileScreen()),
+                    child: CircleAvatar(
                     radius: 17,
                     backgroundColor:
                         AppColors.primaryOrange.withValues(alpha: 0.2),
@@ -170,6 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -244,10 +249,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.home_outlined,
                     label: 'Horse Livery',
                     color: AppColors.violet,
-                    onTap: () => _open(const BookingServiceScreen()),
+                    onTap: () => _open(const MyLiveryScreen()),
                   ),
                 ],
               ),
+              const SizedBox(height: 24),
+              _buildArenaAvailability(context),
               const SizedBox(height: 24),
               const Text(
                 'Upcoming Events & Clinics',
@@ -448,9 +455,116 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+
+  Widget _buildArenaAvailability(BuildContext context) {
+    final bookings = context.watch<BookingProvider>().userBookings;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final todayCount = bookings.where((b) {
+      final d = b.sessionOrEventDate;
+      return b.status != 'Cancelled' &&
+          d != null &&
+          DateTime(d.year, d.month, d.day) == today;
+    }).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Live Arena Availability',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: AppColors.textSecondary,
+              size: 20,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => _open(const BookingServiceScreen()),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.cardSurface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        todayCount == 0
+                            ? 'Arena quiet today'
+                            : '$todayCount booking(s) in the arena today',
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusGreen.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'OPEN',
+                        style: TextStyle(
+                          color: AppColors.statusGreen,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: (todayCount / 8).clamp(0.04, 1.0),
+                    minHeight: 7,
+                    backgroundColor: Colors.white.withValues(alpha: 0.08),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppColors.statusGreen,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '50m x 60m sand/fibre arena • Tap to book a slot',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildEventCard(Map<String, dynamic> event) {
     final date = DateTime.tryParse('${event['Date'] ?? ''}');
-    final price = event['Price'];
+    final price = event['EventPrice'];
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

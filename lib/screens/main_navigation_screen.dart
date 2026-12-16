@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../app_colours.dart';
 import 'home/home_screen.dart';
 import 'my_bookings/my_bookings_screen.dart';
-import 'notifications/notifications_screen.dart';
+import 'messages/messages_screen.dart';
+import 'profile/my_horses_screen.dart';
 import 'profile/profile_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
@@ -18,7 +19,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final List<Widget> _screens = [
     const HomeScreen(),
     const MyBookingsScreen(),
-    const NotificationsScreen(),
+    const MyHorsesScreen(),
+    const MessagesScreen(),
     const ProfileScreen(),
   ];
 
@@ -30,7 +32,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
         type: BottomNavigationBarType.fixed,
-        backgroundColor: AppColors.cardSurface,
+        backgroundColor: AppColors.background,
+        selectedFontSize: 11,
+        unselectedFontSize: 10,
         selectedItemColor: AppColors.primaryOrange,
         unselectedItemColor: AppColors.textSecondary,
         items: const [
@@ -45,14 +49,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label: 'Bookings',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.notifications_outlined),
-            activeIcon: Icon(Icons.notifications),
-            label: 'Notifications',
+            icon: Icon(Icons.pets_outlined),
+            activeIcon: Icon(Icons.pets),
+            label: 'My Horses',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
+            icon: Icon(Icons.chat_bubble_outline),
+            activeIcon: Icon(Icons.chat_bubble),
+            label: 'Messages',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings_outlined),
+            activeIcon: Icon(Icons.settings),
+            label: 'Settings',
           ),
         ],
       ),

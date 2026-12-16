@@ -168,13 +168,101 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 color: AppColors.primaryOrange,
               ),
             )
-          : TabBarView(
+          : Column(
+              children: [
+                _buildCalendarStrip(),
+                Expanded(
+                  child: TabBarView(
               controller: _tabController,
               children: [
-                _buildBookingList(_filterBookings(true), isUpcoming: true),
-                _buildBookingList(_filterBookings(false), isUpcoming: false),
+                    _buildBookingList(_filterBookings(true),
+                        isUpcoming: true),
+                    _buildBookingList(_filterBookings(false),
+                        isUpcoming: false),
+                  ],
+                ),
               ],
             ),
+    );
+  }
+
+  /// This month at a glance. Days with a booking get an orange dot.
+  Widget _buildCalendarStrip() {
+    final now = DateTime.now();
+    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+    final bookedDays = <int>{};
+    for (final booking in [..._filterBookings(true), ..._filterBookings(false)]) {
+      final date = booking.sessionOrEventDate;
+      if (date != null && date.year == now.year && date.month == now.month) {
+        bookedDays.add(date.day);
+      }
+    }
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${['January','February','March','April','May','June','July','August','September','October','November','December'][now.month - 1]} ${now.year}',
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (int day = 1; day <= daysInMonth; day++)
+                Container(
+                  width: 34,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: day == now.day
+                        ? AppColors.primaryOrange
+                        : Colors.white.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$day',
+                        style: TextStyle(
+                          color: day == now.day
+                              ? Colors.white
+                              : AppColors.textPrimary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: bookedDays.contains(day)
+                              ? (day == now.day
+                                  ? Colors.white
+                                  : AppColors.primaryOrange)
+                              : Colors.transparent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

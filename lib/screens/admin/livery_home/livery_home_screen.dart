@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../widgets/yard_header.dart';
 import 'add_livery_screen.dart';
 
 /// Real livery list from tblLivery, with the owner's name from tblUser.
@@ -17,6 +18,7 @@ class LiveryHomeScreen extends StatefulWidget {
 
 class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
   late Future<List<Map<String, dynamic>>> _future;
+  String _search = '';
 
   @override
   void initState() {
@@ -75,37 +77,12 @@ class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: const Text(
-          'Livery Management',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primaryOrange,
-        onPressed: () async {
-          final added = await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AddLiveryScreen()),
-          );
-          if (added == true) {
-            setState(() => _future = _loadLiveries());
-          }
-        },
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
-              child: CircularProgressIndicator(color: AppColors.primaryOrange),
+              child: CircularProgressIndicator(color: AppColors.orangeSoft),
             );
           }
           if (snapshot.hasError) {
@@ -123,21 +100,16 @@ class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
           }
           final liveries = snapshot.data ?? [];
           final activeCount = liveries.where(_isActive).length;
+          final query = _search.toLowerCase();
+          final visible = liveries.where((l) => (l['ownerName'] ?? '').toString().toLowerCase().contains(query)).toList();
           return ListView(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(20.0),
             children: [
-              _buildSummaryCard(liveries.length, activeCount),
+              const YardHeader(eyebrow: 'A HOME AWAY FROM HOME', title: 'Yard livery', subtitle: 'Happy horses, a well-kept yard.'),
               const SizedBox(height: 20),
-              const Text(
-                'Active Liveries',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (liveries.isEmpty)
+              YardSearch(hint: 'Search livery horses...', onChanged: (v) => setState(() => _search = v.trim())),
+              const SizedBox(height: 20),
+              if (visible.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
                   child: Text(
@@ -148,7 +120,12 @@ class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
                   ),
                 )
               else
-                ...liveries.map((livery) => _buildLiveryTile(livery)),
+                ...visible.map((livery) => _buildLiveryTile(livery)),
+              const SizedBox(height: 8),
+              YardPrimaryButton(label: 'Add livery place', onPressed: () async {
+                final added = await Navigator.push(context, MaterialPageRoute(builder: (_) => const AddLiveryScreen()));
+                if (added == true) setState(() => _future = _loadLiveries());
+              }),
             ],
           );
         },
@@ -187,19 +164,20 @@ class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.primaryOrange.withValues(alpha: 0.15),
+              color: AppColors.greenTint,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(
-              Icons.home_work_outlined,
-              color: AppColors.primaryOrange,
+              Icons.fence_outlined,
+              color: AppColors.statusGreen,
             ),
           ),
           const SizedBox(width: 14),
@@ -226,15 +204,10 @@ class _LiveryHomeScreenState extends State<LiveryHomeScreen> {
               ],
             ),
           ),
-          Text(
-            active ? 'Active' : 'Ended',
-            style: TextStyle(
-              color: active
-                  ? AppColors.statusGreen
-                  : AppColors.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(color: (active ? AppColors.statusGreen : AppColors.textSecondary).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+            child: Text(active ? 'ACTIVE' : 'ENDED', style: TextStyle(color: active ? AppColors.statusGreen : AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
           ),
         ],
       ),
@@ -255,7 +228,7 @@ class _StatItem extends StatelessWidget {
         Text(
           value,
           style: const TextStyle(
-            color: AppColors.primaryOrange,
+            color: AppColors.orangeSoft,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),

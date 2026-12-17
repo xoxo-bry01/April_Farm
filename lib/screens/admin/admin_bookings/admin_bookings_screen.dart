@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../widgets/yard_header.dart';
 import '../../../models/booking.dart';
 import 'add_booking_screen.dart';
 import 'booking_detail_admin_screen.dart';
@@ -89,34 +90,14 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: const Text(
-          'Admin Bookings',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add, color: AppColors.primaryOrange),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AddBookingScreen()),
-              );
-            },
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const YardHeader(eyebrow: 'KEEP THE YARD MOVING', title: 'Your bookings', subtitle: 'Every rider, every arena, all in one place.'),
+              const SizedBox(height: 20),
               // Filter Chips
               SizedBox(
                 height: 38,
@@ -139,7 +120,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.primaryOrange
+                              ? AppColors.orangeSoft
                               : AppColors.cardSurface,
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -168,7 +149,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(
                         child: CircularProgressIndicator(
-                          color: AppColors.primaryOrange,
+                          color: AppColors.orangeSoft,
                         ),
                       );
                     }
@@ -243,7 +224,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
                                     Text(
                                       item['id']!,
                                       style: const TextStyle(
-                                        color: AppColors.primaryOrange,
+                                        color: AppColors.orangeSoft,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),

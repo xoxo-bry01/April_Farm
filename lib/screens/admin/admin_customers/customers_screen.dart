@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../widgets/yard_header.dart';
 import 'customer_detail_screen.dart';
 
 /// Customer Directory: real accounts from tblUser.
@@ -72,25 +73,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: const Text(
-          'Customer Directory',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
-      ),
       body: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
+            child: YardHeader(eyebrow: 'THE PEOPLE WHO MAKE THE YARD', title: 'Customers', subtitle: 'Familiar faces & a few new friends.'),
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
             child: TextField(
               onChanged: (value) => setState(() => _search = value.trim()),
               style: const TextStyle(color: AppColors.textPrimary),
@@ -106,7 +96,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 filled: true,
                 fillColor: AppColors.cardSurface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
                 ),
               ),
@@ -116,7 +106,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             child: _isLoading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.primaryOrange,
+                      color: AppColors.orangeSoft,
                     ),
                   )
                 : _visible.isEmpty
@@ -131,7 +121,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         ),
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.all(16.0),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                         itemCount: _visible.length,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: 12),
@@ -171,16 +161,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.cardSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.2),
+              backgroundColor: AppColors.orangeSoft,
               child: Text(
-                name.isEmpty ? '?' : name[0].toUpperCase(),
+                name.split(' ').where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join(),
                 style: const TextStyle(
-                  color: AppColors.primaryOrange,
+                  color: Color(0xFF2B1A0E),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -211,7 +202,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                     Text(
                       '@$username',
                       style: const TextStyle(
-                        color: AppColors.primaryOrange,
+                        color: AppColors.orangeSoft,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),

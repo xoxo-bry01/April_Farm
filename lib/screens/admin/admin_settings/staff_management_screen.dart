@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
+import '../../../widgets/yard_header.dart';
 
 /// Staff: real admin and coach accounts from tblUser.
 /// Sharon works alone for now, so this may only show her.
@@ -14,6 +15,7 @@ class StaffManagementScreen extends StatefulWidget {
 
 class _StaffManagementScreenState extends State<StaffManagementScreen> {
   late Future<List<Map<String, dynamic>>> _future;
+  String _search = '';
 
   static const _adminType = '2d8f2149-ebc6-4f37-8779-fa989d3b71f9';
   static const _coachType = 'f037a6c9-febf-4a17-8d97-b2a6fd4ab646';
@@ -44,50 +46,26 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        title: const Text(
-          'Staff',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
-      ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(
-                color: AppColors.primaryOrange,
+                color: AppColors.orangeSoft,
               ),
             );
           }
           final staff = snapshot.data ?? [];
+          final visible = staff.where((p) => '${p['FirstName'] ?? ''} ${p['Surname'] ?? ''} ${p['EmailAddress'] ?? ''}'.toLowerCase().contains(_search.toLowerCase())).toList();
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             children: [
-              const Text(
-                'Team',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Admin and coach accounts. Ready for when the team grows.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (staff.isEmpty)
+              const YardHeader(eyebrow: 'GOOD PEOPLE. A GREAT YARD.', title: 'Our team', subtitle: 'A small team, with a whole lot of heart.'),
+              const SizedBox(height: 20),
+              YardSearch(hint: 'Search staff...', onChanged: (v) => setState(() => _search = v.trim())),
+              const SizedBox(height: 20),
+              if (visible.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -100,10 +78,16 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                   ),
                 )
               else
-                for (final person in staff) ...[
+                for (final person in visible) ...[
                   _buildStaffCard(person),
                   const SizedBox(height: 12),
                 ],
+              const SizedBox(height: 36),
+              const Icon(Icons.people_outline, color: AppColors.orangeSoft, size: 44),
+              const SizedBox(height: 14),
+              const Text('Room for the right people.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.cream, fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text('Sharon currently runs the yard solo.\nFuture team members will feel at home here.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.5)),
             ],
           );
         },
@@ -126,11 +110,11 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.18),
+            backgroundColor: AppColors.orangeSoft,
             child: Text(
               name.isEmpty ? '?' : name[0].toUpperCase(),
               style: const TextStyle(
-                color: AppColors.primaryOrange,
+                color: const Color(0xFF2B1A0E),
                 fontWeight: FontWeight.bold,
               ),
             ),

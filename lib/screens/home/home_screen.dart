@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
@@ -131,11 +132,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final greeting = _firstName == null ? 'Hello 👋' : 'Hello, $_firstName 👋';
+    final hour = DateTime.now().hour;
+    final dayPart = hour < 12
+        ? 'Morning'
+        : hour < 18
+            ? 'Afternoon'
+            : 'Evening';
+    final greeting =
+        _firstName == null ? '$dayPart' : '$dayPart, $_firstName';
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 650),
+          curve: Curves.easeOut,
+          builder: (context, value, child) => Opacity(
+            opacity: value,
+            child: Transform.translate(
+              offset: Offset(0, 14 * (1 - value)),
+              child: child,
+            ),
+          ),
+          child: SingleChildScrollView(
           padding: const EdgeInsets.all(14.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,13 +163,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const AppLogo(size: 40),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'April Farm',
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.fraunces(
+                        color: AppColors.cream,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -179,13 +198,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               Text(
                 greeting,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.fraunces(
+                  color: AppColors.cream,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w600,
+                  height: 1.05,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'A little time in the saddle awaits.',
+                style: GoogleFonts.fraunces(
+                  color: AppColors.orangePale,
+                  fontSize: 16,
+                  fontStyle: FontStyle.italic,
                 ),
               ),
               const SizedBox(height: 10),
@@ -208,14 +237,58 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Stack(
+                  children: [
+                    Image.asset(
+                      'Assets/Images/arena.jpg',
+                      height: 150,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        height: 150,
+                        color: AppColors.greenTint,
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.55),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 16,
+                      bottom: 14,
+                      child: Text(
+                        'Headley, Newbury',
+                        style: GoogleFonts.fraunces(
+                          color: AppColors.cream,
+                          fontSize: 20,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
               _buildNextBooking(context),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Quick Actions',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.fraunces(
+                  color: AppColors.cream,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 12),
@@ -256,12 +329,12 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 24),
               _buildArenaAvailability(context),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Upcoming Events & Clinics',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.fraunces(
+                  color: AppColors.cream,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 12),
@@ -287,6 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                 ],
             ],
+          ),
           ),
         ),
       ),
@@ -338,9 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF14532D), Color(0xFF0B2E1B)],
-          ),
+          gradient: AppColors.heroGreen,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -367,7 +439,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 14),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryOrange,
+                backgroundColor: AppColors.orangeSoft,
+                foregroundColor: const Color(0xFF2B1A0E),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -396,9 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF166534), Color(0xFF0B2E1B)],
-          ),
+          gradient: AppColors.heroGreen,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -471,13 +542,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Live Arena Availability',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.fraunces(
+                  color: AppColors.cream,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -617,7 +688,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 10),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryOrange,
+                    backgroundColor: AppColors.orangeSoft,
+                    foregroundColor: const Color(0xFF2B1A0E),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 18, vertical: 8),
                     shape: RoundedRectangleBorder(
@@ -645,20 +717,37 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: AppColors.cardSurface,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                color.withValues(alpha: 0.22),
+                AppColors.cardSurface,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: color.withValues(alpha: 0.28)),
           ),
           child: Row(
             children: [
-              Icon(icon, color: color, size: 28),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: color.withValues(alpha: 0.35)),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

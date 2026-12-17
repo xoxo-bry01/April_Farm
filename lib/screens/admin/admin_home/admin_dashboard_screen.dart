@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
@@ -329,7 +330,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryOrange,
+                    backgroundColor: AppColors.orangeSoft,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -384,7 +385,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return ListTile(
       leading: Icon(
         _iconForAction(action),
-        color: AppColors.primaryOrange,
+        color: AppColors.orangeSoft,
         size: 22,
       ),
       title: Text(
@@ -521,11 +522,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         actions: [
           CircleAvatar(
             radius: 17,
-            backgroundColor: AppColors.primaryOrange.withValues(alpha: 0.2),
+            backgroundColor: AppColors.orangeSoft.withValues(alpha: 0.2),
             child: Text(
               _initials,
               style: const TextStyle(
-                color: AppColors.primaryOrange,
+                color: AppColors.orangeSoft,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               ),
@@ -623,7 +624,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         icon: Icons.calendar_month_outlined,
                         title: value(stats?.bookingsToday),
                         subtitle: 'Bookings Today',
-                        color: AppColors.primaryOrange,
+                        color: AppColors.orangeSoft,
                       ),
                       const SizedBox(width: 12),
                       _buildMetricCard(
@@ -664,13 +665,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   _buildLiveArenaSection(snapshot.data),
             ),
             const SizedBox(height: 28),
-            const Text(
+            Text(
               'Quick Operations',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 20, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             GridView.count(
@@ -684,21 +681,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.event_available_outlined,
                   title: 'Add Event',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AddEventScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.add_circle_outline,
                   title: 'Add Booking',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AddBookingScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.event_busy_outlined,
                   title: 'Availability',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -707,7 +704,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.send_outlined,
                   title: 'Notify',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -716,28 +713,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 _buildActionTile(
                   icon: Icons.calendar_month_outlined,
                   title: 'Calendar',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ArenaDiaryScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.people_outline,
                   title: 'Customers',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const CustomersScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.local_offer_outlined,
                   title: 'Offers',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const OffersScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.receipt_long_outlined,
                   title: 'Invoices',
-                  color: AppColors.primaryOrange,
+                  color: AppColors.orangeSoft,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const InvoicesScreen())),
                 ),
@@ -773,7 +770,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
                       child: CircularProgressIndicator(
-                        color: AppColors.primaryOrange,
+                        color: AppColors.orangeSoft,
                       ),
                     ),
                   );
@@ -973,11 +970,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           children: [
             Expanded(
               child: Text(
-                'Pending Approvals (${pending.length})',
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                'Pending approvals',
+                style: GoogleFonts.fraunces(
+                  color: AppColors.cream,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -990,7 +987,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               child: const Text(
                 'View All',
-                style: TextStyle(color: AppColors.primaryOrange),
+                style: TextStyle(color: AppColors.orangeSoft),
               ),
             ),
           ],
@@ -1016,13 +1013,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primaryOrange.withValues(alpha: 0.22),
+                    AppColors.orangeSoft.withValues(alpha: 0.22),
                     AppColors.cardSurface,
                   ],
                 ),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: AppColors.primaryOrange.withValues(alpha: 0.45),
+                  color: AppColors.orangeSoft.withValues(alpha: 0.45),
                 ),
               ),
               child: Column(
@@ -1056,7 +1053,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryOrange,
+                            backgroundColor: AppColors.orangeSoft,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -1124,14 +1121,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Live Arena Status',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Text(
+              'Live Arena Status',
+              style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 20, fontWeight: FontWeight.w600),
+            ),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,

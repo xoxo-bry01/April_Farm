@@ -147,7 +147,22 @@ class _EventTypesScreenState extends State<EventTypesScreen> {
               onRetry: _reload,
             );
           }
-          final types = snapshot.data ?? [];
+          final rawTypes = snapshot.data ?? [];
+          // Youngstars / Young Stars Club are the same programme
+          // seeded twice, so show one Youngstars card that loads
+          // events from every matching type.
+          final young = rawTypes.where((t) {
+            final n = (t['EventType'] ?? '').toString().toLowerCase().replaceAll(' ', '');
+            return n.contains('youngstar') || n.contains('youngstars');
+          }).toList();
+          final types = rawTypes.where((t) => !young.contains(t)).toList();
+          if (young.isNotEmpty) {
+            types.add({
+              'EventTypeID': young.first['EventTypeID'],
+              'EventType': 'Youngstars',
+              'MergedIDs': young.map((t) => t['EventTypeID'].toString()).toList(),
+            });
+          }
           if (types.isEmpty) {
             return _messageView(
               'No events have been added yet. Please check back soon.',
@@ -175,6 +190,7 @@ class _EventTypesScreenState extends State<EventTypesScreen> {
             builder: (context) => EventListScreen(
               eventTypeId: type['EventTypeID'].toString(),
               eventTypeName: name,
+              mergedTypeIds: (type['MergedIDs'] as List?)?.map((x) => x.toString()).toList(),
             ),
           ),
         );
@@ -226,11 +242,13 @@ class _EventTypesScreenState extends State<EventTypesScreen> {
 class EventListScreen extends StatefulWidget {
   final String eventTypeId;
   final String eventTypeName;
+  final List<String>? mergedTypeIds;
 
   const EventListScreen({
     super.key,
     required this.eventTypeId,
     required this.eventTypeName,
+    this.mergedTypeIds,
   });
 
   @override
@@ -239,6 +257,7 @@ class EventListScreen extends StatefulWidget {
 
 class _EventListScreenState extends State<EventListScreen> {
   late Future<List<Map<String, dynamic>>> _future;
+  String _query = '';
 
   @override
   void initState() {
@@ -256,7 +275,7 @@ class _EventListScreenState extends State<EventListScreen> {
         .select(
           'EventID, EventName, Description, Date, StartTime, EndTime, Capacity, EventPrice',
         )
-        .eq('EventTypeID', widget.eventTypeId)
+        .inFilter('EventTypeID', widget.mergedTypeIds ?? [widget.eventTypeId])
         .gte('Date', today)
         .order('Date', ascending: true)
         .order('StartTime', ascending: true);
@@ -296,12 +315,31 @@ class _EventListScreenState extends State<EventListScreen> {
               onRetry: _reload,
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: events.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _buildEventCard(events[index]),
-          );
+          final shown = events.where((ev) => (ev['EventName'] ?? '').toString().toLowerCase().contains(_query)).toList();
+          return Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                style: const TextStyle(color: AppColors.cream, fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: 'Search ${widget.eventTypeName.toLowerCase()}…',
+                  hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary, size: 18),
+                  filled: true, fillColor: AppColors.cardSurface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                ),
+              ),
+            ),
+            Expanded(child: shown.isEmpty
+              ? _messageView('No events match your search.')
+              : ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: shown.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) => _buildEventCard(shown[index]),
+                )),
+          ]);
         },
       ),
     );
@@ -328,6 +366,12 @@ class _EventListScreenState extends State<EventListScreen> {
         ),
         child: Row(
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset('Assets/Images/arena.jpg', width: 72, height: 72, fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(width: 72, height: 72, color: AppColors.deepGreen, child: const Icon(Icons.landscape_outlined, color: Colors.white70))),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,6 +408,12 @@ class _EventListScreenState extends State<EventListScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.orangeSoft, foregroundColor: const Color(0xFF2B1A0E), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => EventDetailsScreen(event: event, eventTypeName: widget.eventTypeName))),
+                    child: const Text('Buy Tickets', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),

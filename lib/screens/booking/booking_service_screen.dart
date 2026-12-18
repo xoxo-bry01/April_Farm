@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../app_colours.dart';
+import '../messages/messages_screen.dart';
 import 'events_screen.dart';
-import 'service_details_screen.dart';
 
+/// Book a Session with Sharon. There are no private lessons to
+/// instant-book: arena hire is arranged by messaging Sharon, and
+/// clinics/Youngstars are events with tickets.
 class BookingServiceScreen extends StatelessWidget {
   const BookingServiceScreen({super.key});
 
@@ -14,132 +18,63 @@ class BookingServiceScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        title: const Text(
-          'Book a Service',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.cream),
+          onPressed: () => Navigator.pop(context),
         ),
+        title: Text('Book a Session with Sharon',
+            style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 21, fontWeight: FontWeight.w600)),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         children: [
-          _buildServiceCard(
-            context,
+          _card(context,
             title: 'Arena Hire',
-            subtitle: 'Indoor & Outdoor arenas available for private hire',
-            price: 'From £25/hr',
+            subtitle: '50m x 60m sand/fibre arena at Headley. Contact Sharon for more information.',
+            price: 'Contact April Farm',
             icon: Icons.stadium_outlined,
+            color: AppColors.statusGreen,
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const MessagesScreen(
+                prefill: 'Hi Sharon, I would like to hire the arena. Please could you tell me about availability and prices?',
+                enquiryType: 'arena_hire',
+              ),
+            )),
           ),
           const SizedBox(height: 12),
-          _buildServiceCard(
-            context,
-            title: 'Private Lessons',
-            subtitle: '1-on-1 instruction with senior trainers',
-            price: 'From £45/hr',
-            icon: Icons.person_outline,
-          ),
-          const SizedBox(height: 12),
-          // Clinics, Youngstars Club and other events are uploaded by the
-          // owner and read from the database, so they are not hard-coded here.
-          _buildServiceCard(
-            context,
+          _card(context,
             title: 'Events & Clinics',
-            subtitle: 'Clinics, Youngstars Club and special events at April Farm',
-            price: 'Prices vary by event',
+            subtitle: 'Clinics, Youngstars and special events at April Farm.',
+            price: 'Buy tickets per event',
             icon: Icons.event_outlined,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const EventTypesScreen(),
-                ),
-              );
-            },
+            color: AppColors.sky,
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const EventTypesScreen(),
+            )),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildServiceCard(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required String price,
-    required IconData icon,
-    VoidCallback? onTap,
-  }) {
+  Widget _card(BuildContext context, {required String title, required String subtitle, required String price, required IconData icon, required Color color, required VoidCallback onTap}) {
     return GestureDetector(
-      onTap: onTap ??
-          () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ServiceDetailsScreen(
-                  serviceTitle: title,
-                  price: price,
-                  description:
-                      'Enjoy exclusive access to our premier facility at April Farm.',
-                ),
-              ),
-            );
-          },
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.cardSurface,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.primaryOrange, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    price,
-                    style: const TextStyle(
-                      color: AppColors.primaryOrange,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-          ],
-        ),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(color: AppColors.cardSurface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: 0.06))),
+        child: Row(children: [
+          Container(width: 54, height: 54, decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle), child: Icon(icon, color: color, size: 26)),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.35)),
+            const SizedBox(height: 8),
+            Text(price, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+          ])),
+          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+        ]),
       ),
     );
   }

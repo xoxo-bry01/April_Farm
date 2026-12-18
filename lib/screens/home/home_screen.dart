@@ -13,7 +13,6 @@ import '../booking/booking_service_screen.dart';
 import '../booking/events_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
 import '../messages/messages_screen.dart';
-import '../booking/service_details_screen.dart';
 import '../profile/my_horses_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
@@ -304,13 +303,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   _buildQuickAction(
                     icon: Icons.school_outlined,
-                    label: 'Book Lesson',
+                    label: 'Book a Session',
                     color: AppColors.primaryOrange,
-                    onTap: () => _open(const ServiceDetailsScreen(
-                      serviceTitle: 'Private Lessons',
-                      price: 'From £45/hr',
-                      description: '1-on-1 instruction with Sharon Quant, UKCC Level 3 coach, in the 50m x 60m sand/fibre arena at Headley.',
-                    )),
+                    onTap: () => _open(const BookingServiceScreen()),
                   ),
                   _buildQuickAction(
                     icon: Icons.stadium_outlined,
@@ -453,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Book a lesson, arena hire or clinic and it will show up here.',
+              'Book a session with Sharon and it will show up here.',
               style: TextStyle(color: Colors.white70, fontSize: 12),
             ),
             const SizedBox(height: 14),
@@ -718,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   onPressed: () => _open(EventDetailsScreen(event: event, eventTypeName: 'Event')),
                   child: const Text(
-                    'Book Now',
+                    'Buy Tickets',
                     style: TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),

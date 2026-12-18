@@ -271,7 +271,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: mine
-                                        ? AppColors.deepGreen
+                                        ? const Color(0xFF2E7D4F)
                                         : AppColors.cardSurface,
                                     borderRadius: BorderRadius.circular(18),
                                   ),

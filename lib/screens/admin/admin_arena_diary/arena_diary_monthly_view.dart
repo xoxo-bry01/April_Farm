@@ -426,7 +426,7 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
                       crossAxisCount: 7,
                       crossAxisSpacing: 6,
                       mainAxisSpacing: 6,
-                      childAspectRatio: 0.95,
+                      childAspectRatio: 0.8,
                     ),
                     itemCount: totalCells,
                     itemBuilder: (context, index) {

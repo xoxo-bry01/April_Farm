@@ -29,22 +29,22 @@ class BusinessProfileScreen extends StatelessWidget {
           children: [
             _buildInputField(
               label: 'Business / Livery Name',
-              initialValue: 'Highland Stables & Arena',
+              initialValue: 'April Farm',
             ),
             const SizedBox(height: 16),
             _buildInputField(
               label: 'Contact Email',
-              initialValue: 'contact@highlandstables.co.uk',
+              initialValue: '',
             ),
             const SizedBox(height: 16),
             _buildInputField(
               label: 'Phone Number',
-              initialValue: '+44 7700 900077',
+              initialValue: '',
             ),
             const SizedBox(height: 16),
             _buildInputField(
               label: 'Address',
-              initialValue: '12 Green Lane, Surrey, UK',
+              initialValue: 'Common Road, Headley, Thatcham RG19 8AW',
               maxLines: 2,
             ),
             const SizedBox(height: 30),
@@ -58,7 +58,11 @@ class BusinessProfileScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Business profile saving is not connected yet.')),
+                  );
+                },
                 child: const Text(
                   'Save Business Info',
                   style: TextStyle(

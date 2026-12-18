@@ -12,7 +12,9 @@ import '../../providers/booking_provider.dart';
 import '../booking/booking_service_screen.dart';
 import '../booking/events_screen.dart';
 import '../my_bookings/booking_detail_screen.dart';
-import '../livery/my_livery_screen.dart';
+import '../messages/messages_screen.dart';
+import '../booking/service_details_screen.dart';
+import '../profile/my_horses_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/profile_screen.dart';
 
@@ -101,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
           .gte('Date',
               '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}')
           .order('Date', ascending: true)
-          .limit(5);
+          .limit(3);
       if (!mounted) return;
       setState(() {
         _events = (rows as List)
@@ -304,13 +306,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.school_outlined,
                     label: 'Book Lesson',
                     color: AppColors.primaryOrange,
-                    onTap: () => _open(const BookingServiceScreen()),
+                    onTap: () => _open(const ServiceDetailsScreen(
+                      serviceTitle: 'Private Lessons',
+                      price: 'From £45/hr',
+                      description: '1-on-1 instruction with Sharon Quant, UKCC Level 3 coach, in the 50m x 60m sand/fibre arena at Headley.',
+                    )),
                   ),
                   _buildQuickAction(
                     icon: Icons.stadium_outlined,
                     label: 'Arena Hire',
                     color: AppColors.statusGreen,
-                    onTap: () => _open(const BookingServiceScreen()),
+                    onTap: () => _open(const MessagesScreen(
+                      prefill: 'Hi Sharon, I would like to hire the arena. Please could you tell me about availability and prices?',
+                      enquiryType: 'arena_hire',
+                    )),
                   ),
                   _buildQuickAction(
                     icon: Icons.groups_outlined,
@@ -319,10 +328,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => _open(const EventTypesScreen()),
                   ),
                   _buildQuickAction(
-                    icon: Icons.home_outlined,
-                    label: 'Horse Livery',
+                    icon: Icons.pets_outlined,
+                    label: 'My Horses',
                     color: AppColors.violet,
-                    onTap: () => _open(const MyLiveryScreen()),
+                    onTap: () => _open(const MyHorsesScreen()),
                   ),
                 ],
               ),
@@ -359,6 +368,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildEventCard(event),
                   const SizedBox(height: 12),
                 ],
+              if (_events.isNotEmpty)
+                OutlinedButton(
+                  onPressed: () => _open(const EventTypesScreen()),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.cream,
+                    side: BorderSide(color: AppColors.orangeSoft.withValues(alpha: 0.6)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  child: const Text('Show all events & clinics'),
+                ),
             ],
           ),
           ),
@@ -696,7 +716,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
-                  onPressed: () => _open(const EventTypesScreen()),
+                  onPressed: () => _open(EventDetailsScreen(event: event, eventTypeName: 'Event')),
                   child: const Text(
                     'Book Now',
                     style: TextStyle(color: Colors.white, fontSize: 12),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import 'add_horse_screen.dart';
 import 'edit_horse_screen.dart';
+import '../livery/my_livery_screen.dart';
+import '../../app_logo.dart';
 
 class _HorseAvatar extends StatelessWidget {
   final String imageUrl;
@@ -129,15 +132,26 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
           icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'My Horses',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
+        title: Row(children: [
+          const AppLogo(size: 30),
+          const SizedBox(width: 10),
+          Text('My Horses', style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 22, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLiveryScreen())),
+              icon: const Icon(Icons.home_outlined, size: 18),
+              label: const Text('Horse Livery'),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.cream, side: BorderSide(color: AppColors.orangeSoft.withValues(alpha: 0.6)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), padding: const EdgeInsets.symmetric(vertical: 13)),
+            ),
           ),
         ),
-      ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+        Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -182,7 +196,8 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
                 .toList(),
           );
         },
-      ),
+      )),
+      ]),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primaryOrange,
         onPressed: () async {

@@ -1,22 +1,26 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
 import '../../services/activity_log.dart';
 
-/// Messages with Sharon at April Farm.
-///
-/// Arena Hire opens this screen with a prefilled enquiry sitting in
-/// the text box, ready to send or edit, because arena hire is
-/// arranged by contacting Sharon rather than instant booking.
-/// Sending logs the enquiry to the admin Recent Activity feed and
-/// shows an automatic reply. Full two-way chat history is still
-/// to be built, so bubbles live for this session only.
+/// Real saved chat in tblMessage. Customer sees their thread with
+/// Sharon; admin sees every customer message and can reply.
+/// Arena Hire opens this with a prefilled enquiry in the text box.
 class MessagesScreen extends StatefulWidget {
   final String? prefill;
   final String? enquiryType;
+  final bool isAdmin;
 
-  const MessagesScreen({super.key, this.prefill, this.enquiryType});
+  const MessagesScreen({
+    super.key,
+    this.prefill,
+    this.enquiryType,
+    this.isAdmin = false,
+  });
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
@@ -24,12 +28,16 @@ class MessagesScreen extends StatefulWidget {
 
 class _MessagesScreenState extends State<MessagesScreen> {
   late final TextEditingController _controller;
-  final List<Map<String, String>> _bubbles = [];
+  List<Map<String, dynamic>> _messages = [];
+  bool _loading = true;
+  String? _error;
+  String? _replyToUserId;
 
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(text: widget.prefill ?? '');
+    _load();
   }
 
   @override
@@ -38,27 +46,91 @@ class _MessagesScreenState extends State<MessagesScreen> {
     super.dispose();
   }
 
+  String _uuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    String hex(int i) => bytes[i].toRadixString(16).padLeft(2, '0');
+    return '${hex(0)}${hex(1)}${hex(2)}${hex(3)}-${hex(4)}${hex(5)}-'
+        '${hex(6)}${hex(7)}-${hex(8)}${hex(9)}-'
+        '${hex(10)}${hex(11)}${hex(12)}${hex(13)}${hex(14)}${hex(15)}';
+  }
+
+  Future<void> _load() async {
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      var query = Supabase.instance.client.from('tblMessage').select();
+      if (!widget.isAdmin && user != null) {
+        query = query.eq('CustomerID', user.id);
+      }
+      final rows = await query.order('CreatedAt', ascending: true);
+      if (!mounted) return;
+      setState(() {
+        _messages = (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
+        _loading = false;
+        _error = null;
+        if (widget.isAdmin && _messages.isNotEmpty) {
+          _replyToUserId = _messages.last['CustomerID']?.toString();
+        }
+      });
+    } catch (e) {
+      debugPrint('Could not load messages: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Chat is not set up yet. The tblMessage table '
+            'needs creating in Supabase first.';
+      });
+    }
+  }
+
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    setState(() {
-      _bubbles.add({'from': 'me', 'text': text});
-      _controller.clear();
-    });
-    final isArena = widget.enquiryType == 'arena_hire';
-    await logActivity(
-      isArena ? 'arena_hire_enquiry' : 'customer_message',
-      isArena ? 'Arena hire enquiry: $text' : 'Customer message: $text',
-    );
-    if (!mounted) return;
-    setState(() {
-      _bubbles.add({
-        'from': 'sharon',
-        'text': isArena
-            ? 'Thanks for getting in touch about arena hire. Sharon will reply with availability and prices as soon as she can.'
-            : 'Thanks for your message. Sharon will reply as soon as she can.',
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+    final customerId = widget.isAdmin ? _replyToUserId : user.id;
+    if (customerId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No customer message to reply to yet.')),
+      );
+      return;
+    }
+    try {
+      await Supabase.instance.client.from('tblMessage').insert({
+        'MessageID': _uuid(),
+        'CustomerID': customerId,
+        'SenderID': user.id,
+        'SenderRole': widget.isAdmin ? 'admin' : 'customer',
+        'Body': text,
+        'EnquiryType': widget.enquiryType,
+        'CreatedAt': DateTime.now().toIso8601String(),
       });
-    });
+      _controller.clear();
+      if (!widget.isAdmin && widget.enquiryType == 'arena_hire') {
+        await logActivity('arena_hire_enquiry', 'Arena hire enquiry: $text');
+        await Supabase.instance.client.from('tblMessage').insert({
+          'MessageID': _uuid(),
+          'CustomerID': customerId,
+          'SenderID': null,
+          'SenderRole': 'admin',
+          'Body': 'Thanks for getting in touch about arena hire. '
+              'Sharon will reply with availability and prices as soon as she can.',
+          'EnquiryType': 'arena_hire',
+          'CreatedAt': DateTime.now().toIso8601String(),
+        });
+      }
+      await _load();
+    } catch (e) {
+      debugPrint('Could not send message: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send: $e')),
+      );
+    }
   }
 
   @override
@@ -76,6 +148,12 @@ class _MessagesScreenState extends State<MessagesScreen> {
             fontWeight: FontWeight.w600,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: AppColors.cream),
+            onPressed: _load,
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -95,7 +173,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     radius: 24,
                     backgroundColor: AppColors.peachTint,
                     child: Text(
-                      'SQ',
+                      widget.isAdmin ? 'AF' : 'SQ',
                       style: GoogleFonts.fraunces(
                         color: AppColors.orangePale,
                         fontWeight: FontWeight.w600,
@@ -108,7 +186,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Sharon Quant',
+                          widget.isAdmin
+                              ? 'Customer messages'
+                              : 'Sharon Quant',
                           style: GoogleFonts.fraunces(
                             color: AppColors.cream,
                             fontSize: 17,
@@ -131,58 +211,95 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           ),
           Expanded(
-            child: _bubbles.isEmpty
+            child: _loading
                 ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Say hello to Sharon, or send the arena hire '
-                        'enquiry below.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
-                          height: 1.4,
+                    child: CircularProgressIndicator(
+                        color: AppColors.orangeSoft))
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(_error!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13,
+                                  height: 1.4)),
                         ),
-                      ),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _bubbles.length,
-                    itemBuilder: (context, i) {
-                      final bubble = _bubbles[i];
-                      final mine = bubble['from'] == 'me';
-                      return Align(
-                        alignment: mine
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                MediaQuery.of(context).size.width * 0.78,
-                          ),
-                          decoration: BoxDecoration(
-                            color: mine
-                                ? AppColors.deepGreen
-                                : AppColors.cardSurface,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Text(
-                            bubble['text'] ?? '',
-                            style: const TextStyle(
-                              color: AppColors.cream,
-                              fontSize: 13,
-                              height: 1.35,
+                      )
+                    : _messages.isEmpty
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text(
+                                'No messages yet. Say hello below.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 13),
+                              ),
                             ),
+                          )
+                        : ListView.builder(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: _messages.length,
+                            itemBuilder: (context, i) {
+                              final msg = _messages[i];
+                              final fromAdmin =
+                                  msg['SenderRole'] == 'admin';
+                              final mine =
+                                  widget.isAdmin ? fromAdmin : !fromAdmin;
+                              return Align(
+                                alignment: mine
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                                child: Container(
+                                  margin: const EdgeInsets.only(bottom: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  constraints: BoxConstraints(
+                                    maxWidth:
+                                        MediaQuery.of(context).size.width *
+                                            0.78,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: mine
+                                        ? AppColors.deepGreen
+                                        : AppColors.cardSurface,
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (msg['EnquiryType'] ==
+                                          'arena_hire')
+                                        const Padding(
+                                          padding:
+                                              EdgeInsets.only(bottom: 4),
+                                          child: Text('ARENA HIRE ENQUIRY',
+                                              style: TextStyle(
+                                                  color: AppColors.amber,
+                                                  fontSize: 9,
+                                                  letterSpacing: 1.2,
+                                                  fontWeight:
+                                                      FontWeight.w700)),
+                                        ),
+                                      Text(
+                                        (msg['Body'] ?? '').toString(),
+                                        style: const TextStyle(
+                                          color: AppColors.cream,
+                                          fontSize: 13,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                      );
-                    },
-                  ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -196,7 +313,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     style:
                         const TextStyle(color: AppColors.cream, fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: 'Message Sharon…',
+                      hintText: widget.isAdmin
+                          ? 'Reply to customer…'
+                          : 'Message Sharon…',
                       hintStyle: const TextStyle(
                           color: AppColors.textSecondary, fontSize: 13),
                       filled: true,

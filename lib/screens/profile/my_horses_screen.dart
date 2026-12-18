@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import 'add_horse_screen.dart';
 import 'edit_horse_screen.dart';
+import 'horse_detail_screen.dart';
 import '../livery/my_livery_screen.dart';
 import '../../app_logo.dart';
 
@@ -144,23 +145,19 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('THE BEST PART OF YOUR DAY', style: TextStyle(color: AppColors.orangeSoft, fontSize: 11, letterSpacing: 2.2, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
-            Text('My horses', style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 32, fontWeight: FontWeight.w600)),
+            Row(children: [
+              Expanded(child: Text('My horses', style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 32, fontWeight: FontWeight.w600))),
+              OutlinedButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLiveryScreen())),
+                style: OutlinedButton.styleFrom(foregroundColor: AppColors.orangeSoft, side: BorderSide(color: AppColors.orangeSoft.withValues(alpha: 0.6)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
+                child: const Text('DIY Livery', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ]),
             const SizedBox(height: 4),
             const Text('Your four-legged favourites, all in one place.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           ]),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyLiveryScreen())),
-              icon: const Icon(Icons.home_outlined, size: 18),
-              label: const Text('Horse Livery'),
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.cream, side: BorderSide(color: AppColors.orangeSoft.withValues(alpha: 0.6)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), padding: const EdgeInsets.symmetric(vertical: 13)),
-            ),
-          ),
-        ),
+        const SizedBox(height: 14),
         Expanded(child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snapshot) {
@@ -231,7 +228,7 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
       onTap: () async {
         final changed = await Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => EditHorseScreen(horse: horse)),
+          MaterialPageRoute(builder: (_) => HorseDetailScreen(horse: horse)),
         );
         if (changed == true) _refresh();
       },

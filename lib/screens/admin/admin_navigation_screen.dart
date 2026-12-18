@@ -5,7 +5,7 @@ import 'admin_home/admin_dashboard_screen.dart';
 import 'admin_arena_diary/arena_diary_screen.dart';
 import 'livery_home/livery_home_screen.dart';
 import 'admin_settings/staff_management_screen.dart';
-import '../messages/messages_screen.dart';
+import 'admin_messages/admin_messages_inbox_screen.dart';
 
 class AdminNavigationScreen extends StatefulWidget {
   const AdminNavigationScreen({super.key});
@@ -23,7 +23,7 @@ class _AdminNavigationScreenState extends State<AdminNavigationScreen> {
     const ArenaDiaryScreen(),
     const LiveryHomeScreen(),
     const StaffManagementScreen(),
-    const MessagesScreen(isAdmin: true),
+    const AdminMessagesInboxScreen(),
   ];
 
   @override

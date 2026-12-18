@@ -176,6 +176,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
           : Column(
               children: [
                 _buildCalendarStrip(),
+                _buildSelectedDay(),
                 Expanded(
                   child: TabBarView(
               controller: _tabController,
@@ -192,15 +193,52 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     );
   }
 
+  Widget _buildSelectedDay() {
+    if (_selectedDay == null) return const SizedBox.shrink();
+    final selected = DateTime(_displayedMonth.year, _displayedMonth.month, _selectedDay!);
+    final dayBookings = _allBookings.where((booking) {
+      final d = booking.sessionOrEventDate;
+      return d != null && d.year == selected.year && d.month == selected.month && d.day == selected.day;
+    }).toList();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.cardSurface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.06))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${selected.day} ${_months[selected.month - 1]} ${selected.year}',
+            style: const TextStyle(color: AppColors.cream, fontWeight: FontWeight.w700, fontSize: 15)),
+        const SizedBox(height: 8),
+        if (dayBookings.isEmpty)
+          const Text('Nothing booked on this day.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13))
+        else
+          for (final booking in dayBookings)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text('• ${booking.displayTitle} · ${booking.status}',
+                  style: const TextStyle(color: AppColors.cream, fontSize: 13)),
+            ),
+      ]),
+    );
+  }
+
   /// This month at a glance. Days with a booking get an orange dot.
   Widget _buildCalendarStrip() {
     final now = _displayedMonth;
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final bookedDays = <int>{};
-    for (final booking in [..._filterBookings(true), ..._filterBookings(false)]) {
+    final pastDays = <int>{};
+    final today = DateTime.now();
+    for (final booking in _allBookings) {
       final date = booking.sessionOrEventDate;
       if (date != null && date.year == now.year && date.month == now.month) {
-        bookedDays.add(date.day);
+        final isPast = DateTime(date.year, date.month, date.day)
+            .isBefore(DateTime(today.year, today.month, today.day));
+        if (isPast || booking.status.toLowerCase() == 'cancelled') {
+          pastDays.add(date.day);
+        } else {
+          bookedDays.add(date.day);
+        }
       }
     }
     return Container(
@@ -219,8 +257,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
               '${['January','February','March','April','May','June','July','August','September','October','November','December'][now.month - 1]} ${now.year}',
               style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 15),
             )),
+            IconButton(icon: const Icon(Icons.keyboard_double_arrow_left, color: AppColors.orangeSoft), tooltip: 'Previous year', onPressed: () => setState(() { _displayedMonth = DateTime(now.year - 1, now.month, 1); _selectedDay = null; })),
             IconButton(icon: const Icon(Icons.chevron_left, color: AppColors.orangeSoft), onPressed: () => setState(() { _displayedMonth = DateTime(now.year, now.month - 1, 1); _selectedDay = null; })),
             IconButton(icon: const Icon(Icons.chevron_right, color: AppColors.orangeSoft), onPressed: () => setState(() { _displayedMonth = DateTime(now.year, now.month + 1, 1); _selectedDay = null; })),
+            IconButton(icon: const Icon(Icons.keyboard_double_arrow_right, color: AppColors.orangeSoft), tooltip: 'Next year', onPressed: () => setState(() { _displayedMonth = DateTime(now.year + 1, now.month, 1); _selectedDay = null; })),
           ]),
           const SizedBox(height: 10),
           Wrap(
@@ -231,7 +271,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 GestureDetector(
                   onTap: () => setState(() => _selectedDay = day),
                   child: Container(
-                  width: 34,
+                  width: (MediaQuery.of(context).size.width - 28 - 28 - 36) / 7,
                   height: 38,
                   decoration: BoxDecoration(
                     color: day == _selectedDay
@@ -260,7 +300,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                               ? (day == _selectedDay
                                   ? const Color(0xFF2B1A0E)
                                   : AppColors.orangeSoft)
-                              : Colors.transparent,
+                              : pastDays.contains(day)
+                                  ? AppColors.textSecondary
+                                  : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
                       ),

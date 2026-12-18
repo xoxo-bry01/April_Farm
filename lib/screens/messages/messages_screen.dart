@@ -14,12 +14,16 @@ class MessagesScreen extends StatefulWidget {
   final String? prefill;
   final String? enquiryType;
   final bool isAdmin;
+  final String? customerId;
+  final String? customerName;
 
   const MessagesScreen({
     super.key,
     this.prefill,
     this.enquiryType,
     this.isAdmin = false,
+    this.customerId,
+    this.customerName,
   });
 
   @override
@@ -61,7 +65,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
     try {
       final user = Supabase.instance.client.auth.currentUser;
       var query = Supabase.instance.client.from('tblMessage').select();
-      if (!widget.isAdmin && user != null) {
+      if (widget.customerId != null) {
+        query = query.eq('CustomerID', widget.customerId!);
+      } else if (!widget.isAdmin && user != null) {
         query = query.eq('CustomerID', user.id);
       }
       final rows = await query.order('CreatedAt', ascending: true);
@@ -92,7 +98,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
     if (text.isEmpty) return;
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
-    final customerId = widget.isAdmin ? _replyToUserId : user.id;
+    final customerId = widget.customerId ?? (widget.isAdmin ? _replyToUserId : user.id);
     if (customerId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No customer message to reply to yet.')),
@@ -187,7 +193,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       children: [
                         Text(
                           widget.isAdmin
-                              ? 'Customer messages'
+                              ? (widget.customerName ?? 'Customer messages')
                               : 'Sharon Quant',
                           style: GoogleFonts.fraunces(
                             color: AppColors.cream,

@@ -17,11 +17,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
   late TabController _tabController;
   bool _isLoading = true;
   List<Booking> _allBookings = [];
+  late DateTime _displayedMonth;
+  int? _selectedDay;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    final now = DateTime.now();
+    _displayedMonth = DateTime(now.year, now.month, 1);
+    _selectedDay = now.day;
     _fetchBookings();
   }
 
@@ -189,7 +194,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
 
   /// This month at a glance. Days with a booking get an orange dot.
   Widget _buildCalendarStrip() {
-    final now = DateTime.now();
+    final now = _displayedMonth;
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final bookedDays = <int>{};
     for (final booking in [..._filterBookings(true), ..._filterBookings(false)]) {
@@ -209,26 +214,28 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${['January','February','March','April','May','June','July','August','September','October','November','December'][now.month - 1]} ${now.year}',
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
+          Row(children: [
+            Expanded(child: Text(
+              '${['January','February','March','April','May','June','July','August','September','October','November','December'][now.month - 1]} ${now.year}',
+              style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 15),
+            )),
+            IconButton(icon: const Icon(Icons.chevron_left, color: AppColors.orangeSoft), onPressed: () => setState(() { _displayedMonth = DateTime(now.year, now.month - 1, 1); _selectedDay = null; })),
+            IconButton(icon: const Icon(Icons.chevron_right, color: AppColors.orangeSoft), onPressed: () => setState(() { _displayedMonth = DateTime(now.year, now.month + 1, 1); _selectedDay = null; })),
+          ]),
           const SizedBox(height: 10),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
               for (int day = 1; day <= daysInMonth; day++)
-                Container(
+                GestureDetector(
+                  onTap: () => setState(() => _selectedDay = day),
+                  child: Container(
                   width: 34,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: day == now.day
-                        ? AppColors.primaryOrange
+                    color: day == _selectedDay
+                        ? AppColors.orangeSoft
                         : Colors.white.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -238,8 +245,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                       Text(
                         '$day',
                         style: TextStyle(
-                          color: day == now.day
-                              ? Colors.white
+                          color: day == _selectedDay
+                              ? const Color(0xFF2B1A0E)
                               : AppColors.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -250,16 +257,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                         height: 5,
                         decoration: BoxDecoration(
                           color: bookedDays.contains(day)
-                              ? (day == now.day
-                                  ? Colors.white
-                                  : AppColors.primaryOrange)
+                              ? (day == _selectedDay
+                                  ? const Color(0xFF2B1A0E)
+                                  : AppColors.orangeSoft)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
                       ),
                     ],
                   ),
-                ),
+                )),
             ],
           ),
         ],

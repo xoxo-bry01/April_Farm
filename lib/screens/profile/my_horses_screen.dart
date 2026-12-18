@@ -140,7 +140,17 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
       ),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('THE BEST PART OF YOUR DAY', style: TextStyle(color: AppColors.orangeSoft, fontSize: 11, letterSpacing: 2.2, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text('My horses', style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 32, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            const Text('Your four-legged favourites, all in one place.', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -213,6 +223,10 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
   }
 
   Widget _buildHorseCard(Map<String, dynamic> horse) {
+    final imageUrl = (horse['ImageURL'] ?? '').toString();
+    final breed = (horse['Breed'] ?? '').toString();
+    final age = horse['Age'];
+    final notes = (horse['Notes'] ?? '').toString();
     return InkWell(
       onTap: () async {
         final changed = await Navigator.push(
@@ -221,43 +235,54 @@ class _MyHorsesScreenState extends State<MyHorsesScreen> {
         );
         if (changed == true) _refresh();
       },
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(24),
       child: Container(
-        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.cardSurface,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         ),
-        child: Row(
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _HorseAvatar(imageUrl: (horse['ImageURL'] ?? '').toString()),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    (horse['Name'] ?? 'Horse').toString(),
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+            if (imageUrl.isNotEmpty)
+              Image.network(imageUrl, height: 210, width: double.infinity, fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Image.asset('Assets/Images/arena.jpg', height: 210, width: double.infinity, fit: BoxFit.cover))
+            else
+              Image.asset('Assets/Images/arena.jpg', height: 210, width: double.infinity, fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(height: 210, color: AppColors.deepGreen, child: const Center(child: Icon(Icons.pets, color: Colors.white70, size: 44)))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (breed.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: AppColors.peachTint, borderRadius: BorderRadius.circular(999)),
+                    child: Text(breed.toUpperCase(), style: const TextStyle(color: AppColors.amber, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _details(horse),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
+                const SizedBox(height: 12),
+                Row(children: [
+                  Expanded(child: Text((horse['Name'] ?? 'Horse').toString(),
+                      style: GoogleFonts.fraunces(color: AppColors.cream, fontSize: 30, fontWeight: FontWeight.w600))),
+                  const Icon(Icons.north_east, color: AppColors.orangeSoft, size: 22),
+                ]),
+                const SizedBox(height: 4),
+                Text(_details(horse), style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                if (notes.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Divider(color: Colors.white12),
+                  const SizedBox(height: 10),
+                  Text('“$notes”', style: GoogleFonts.fraunces(color: AppColors.textSecondary, fontSize: 15, fontStyle: FontStyle.italic)),
                 ],
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              onPressed: () => _deleteHorse(horse),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    onPressed: () => _deleteHorse(horse),
+                  ),
+                ),
+              ]),
             ),
           ],
         ),

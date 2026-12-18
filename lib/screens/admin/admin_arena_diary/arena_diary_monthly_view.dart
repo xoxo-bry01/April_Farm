@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../app_colours.dart';
 import '../../../models/booking.dart';
@@ -35,7 +36,7 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
   ];
 
   static const List<String> _weekdays = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+    'M', 'T', 'W', 'T', 'F', 'S', 'S',
   ];
 
   bool get _isCurrentMonth {
@@ -425,7 +426,7 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
                       crossAxisCount: 7,
                       crossAxisSpacing: 6,
                       mainAxisSpacing: 6,
-                      childAspectRatio: 0.75,
+                      childAspectRatio: 0.95,
                     ),
                     itemCount: totalCells,
                     itemBuilder: (context, index) {
@@ -444,42 +445,23 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
                           setState(() {
                             _selectedDay = day;
                           });
-                          _showDayPopUp(
-                            day,
-                            bookings[day] ?? [],
-                            blocked[day] ?? [],
-                          );
+
                         },
                         child: Container(
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppColors.primaryOrange
-                                    .withValues(alpha: 0.3)
-                                : hasBooking
-                                    ? AppColors.primaryOrange
-                                        .withValues(alpha: 0.15)
-                                    : AppColors.cardSurface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: isSelected
-                                ? Border.all(
-                                    color: AppColors.primaryOrange,
-                                    width: 2,
-                                  )
-                                : hasBooking
-                                    ? Border.all(
-                                        color: AppColors.primaryOrange
-                                            .withValues(alpha: 0.3),
-                                      )
-                                    : null,
+                                ? AppColors.orangeSoft
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
                                 '$day',
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.bold,
+                                style: TextStyle(
+                                  color: isSelected ? const Color(0xFF2B1A0E) : AppColors.cream,
+                                  fontWeight: FontWeight.w600,
                                   fontSize: 15,
                                 ),
                               ),
@@ -492,27 +474,9 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
-                              if (hasBooking)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Container(
-                                    width: 20,
-                                    height: 20,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.primaryOrange,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      '$count',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              if (hasBooking || hasBlocked)
+                                Container(width: 5, height: 5, margin: const EdgeInsets.only(top: 4),
+                                  decoration: BoxDecoration(color: isSelected ? const Color(0xFF2B1A0E) : AppColors.orangeSoft, shape: BoxShape.circle)),
                             ],
                           ),
                         ),
@@ -568,6 +532,18 @@ class _ArenaDiaryMonthlyViewState extends State<ArenaDiaryMonthlyView> {
                         ),
                       ),
                   ],
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        await Navigator.push(context, MaterialPageRoute(builder: (_) => const BlockCustomHoursScreen()));
+                        setState(() { _future = _loadMonth(_displayedMonth); });
+                      },
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.orangeSoft, foregroundColor: const Color(0xFF2B1A0E), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                      child: const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('Block Time', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)), Icon(Icons.add)]),
+                    ),
+                  ),
                 ],
               );
             },

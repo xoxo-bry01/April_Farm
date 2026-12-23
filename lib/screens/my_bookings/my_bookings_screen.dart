@@ -155,17 +155,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
             fontWeight: FontWeight.bold,
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: AppColors.primaryOrange,
-          labelColor: AppColors.primaryOrange,
-          unselectedLabelColor: AppColors.textSecondary,
-          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-          tabs: const [
-            Tab(text: 'Upcoming'),
-            Tab(text: 'Past'),
-          ],
-        ),
       ),
       body: _isLoading
           ? const Center(
@@ -173,23 +162,80 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 color: AppColors.primaryOrange,
               ),
             )
-          : Column(
-              children: [
-                _buildCalendarStrip(),
-                _buildSelectedDay(),
-                Expanded(
-                  child: TabBarView(
-              controller: _tabController,
-              children: [
-                    _buildBookingList(_filterBookings(true),
-                        isUpcoming: true),
-                    _buildBookingList(_filterBookings(false),
-                        isUpcoming: false),
-                  ],
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final isMobile = constraints.maxWidth < 600;
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: RefreshIndicator(
+                      onRefresh: _fetchBookings,
+                      color: AppColors.primaryOrange,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          isMobile ? 14 : 20,
+                          14,
+                          isMobile ? 14 : 20,
+                          28,
+                        ),
+                        children: [
+                          _buildCalendarStrip(),
+                          _buildSelectedDay(),
+                          const SizedBox(height: 16),
+                          _buildTabToggle(),
+                          const SizedBox(height: 12),
+                          ..._buildBookingCards(
+                            _filterBookings(_tabController.index == 0),
+                            isUpcoming: _tabController.index == 0,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildTabToggle() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (final entry in const [(0, 'Upcoming'), (1, 'Past')])
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _tabController.index = entry.$1),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _tabController.index == entry.$1
+                        ? AppColors.orangeSoft
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    entry.$2,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: _tabController.index == entry.$1
+                          ? const Color(0xFF2B1A0E)
+                          : AppColors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
+        ],
+      ),
     );
   }
 
@@ -202,7 +248,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     }).toList();
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.cardSurface, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.06))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -242,7 +288,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
       }
     }
     return Container(
-      margin: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.cardSurface,
@@ -271,7 +317,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
                 GestureDetector(
                   onTap: () => setState(() => _selectedDay = day),
                   child: Container(
-                  width: (MediaQuery.of(context).size.width - 28 - 28 - 36) / 7,
+                  width: ((MediaQuery.of(context).size.width > 600 ? 600 : MediaQuery.of(context).size.width) - 28 - 28 - 36) / 7,
                   height: 38,
                   decoration: BoxDecoration(
                     color: day == _selectedDay
@@ -316,151 +362,132 @@ class _MyBookingsScreenState extends State<MyBookingsScreen>
     );
   }
 
-  Widget _buildBookingList(List<Booking> bookings,
+  List<Widget> _buildBookingCards(List<Booking> bookings,
       {required bool isUpcoming}) {
     if (bookings.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _fetchBookings,
-        color: AppColors.primaryOrange,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Container(
-            height: MediaQuery.of(context).size.height * 0.6,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  isUpcoming
-                      ? Icons.calendar_today_outlined
-                      : Icons.history_outlined,
-                  size: 64,
+      return [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+          decoration: BoxDecoration(
+            color: AppColors.cardSurface,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                isUpcoming
+                    ? Icons.calendar_today_outlined
+                    : Icons.history_outlined,
+                size: 48,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isUpcoming ? 'No upcoming bookings' : 'No past bookings',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isUpcoming
+                    ? 'Your scheduled livery and arena bookings will appear here.'
+                    : 'Completed or past reservations will be listed here.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
                   color: AppColors.textSecondary,
+                  fontSize: 13,
+                  height: 1.4,
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  isUpcoming ? 'No upcoming bookings' : 'No past bookings',
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+              ),
+            ],
+          ),
+        ),
+      ];
+    }
+    return [
+      for (final booking in bookings)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: AppColors.cardSurface,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BookingDetailScreen(booking: booking),
+                ),
+              ).then((_) => _fetchBookings());
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          booking.displayTitle,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      _buildStatusChip(booking.status),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isUpcoming
-                      ? 'Your scheduled livery and arena bookings will appear here.'
-                      : 'Completed or past reservations will be listed here.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(Icons.calendar_month_outlined,
+                          size: 16, color: AppColors.textSecondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _dateLine(booking),
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 13),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.groups_outlined,
+                          size: 16, color: AppColors.textSecondary),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Guests: ${booking.numberOfPeople}',
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 13),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.chevron_right,
+                          color: AppColors.textSecondary),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _fetchBookings,
-      color: AppColors.primaryOrange,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: bookings.length,
-        itemBuilder: (context, index) {
-          final booking = bookings[index];
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: AppColors.cardSurface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              title: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      booking.displayTitle,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  _buildStatusChip(booking.status),
-                ],
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.calendar_month_outlined,
-                          size: 16,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _dateLine(booking),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.groups_outlined,
-                          size: 16,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Guests: ${booking.numberOfPeople}',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              trailing: const Icon(
-                Icons.chevron_right,
-                color: AppColors.textSecondary,
-              ),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BookingDetailScreen(booking: booking),
-                  ),
-                ).then((_) => _fetchBookings());
-              },
-            ),
-          );
-        },
-      ),
-    );
+    ];
   }
 
   Widget _buildStatusChip(String status) {

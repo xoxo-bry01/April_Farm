@@ -204,9 +204,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       // Supabase returns an obfuscated user with no identities
       // when the email is already registered (Confirm email ON).
       if ((user.identities ?? const []).isEmpty) {
+        // Already registered (maybe just unverified). Never
+        // dead-end: send them to Verify with the email filled
+        // in, where Resend works, or they can go back to login.
         _showError(
           'An account with this email may already exist. '
-          'Try logging in, or resend the verification email.',
+          'If you have not verified yet, resend the '
+          'verification email on the next screen.',
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EmailVerificationScreen(email: email),
+          ),
         );
         return;
       }
@@ -225,10 +236,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } on AuthException catch (error) {
       if (!mounted) return;
-
+      final message = error.message.toLowerCase();
+      final alreadyExists =
+          error.code == 'user_already_exists' ||
+              message.contains('already registered') ||
+              message.contains('already exists');
+      final rateLimited = (error.code ?? '').contains('rate_limit') ||
+          message.contains('rate limit') ||
+          message.contains('too many');
+      if (alreadyExists) {
+        _showError(
+          'An account with this email may already exist. '
+          'If you have not verified yet, resend the '
+          'verification email on the next screen.',
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EmailVerificationScreen(email: email),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.message),
+          content: Text(
+            rateLimited
+                ? 'Too many emails just now. Wait a minute, '
+                    'then try again.'
+                : error.message,
+          ),
         ),
       );
     } catch (error) {

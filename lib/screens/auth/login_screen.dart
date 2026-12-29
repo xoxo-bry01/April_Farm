@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import '../../app_logo.dart';
 import 'auth_gate.dart';
+import 'email_verification_screen.dart';
 import 'forgot_password_screen.dart';
 import 'legal_screen.dart';
 import 'register_screen.dart';
@@ -20,6 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _isPasswordObscured = true;
   bool _isLoading = false;
+  bool _needsVerification = false;
+  bool _isResending = false;
 
   @override
   void dispose() {
@@ -28,8 +31,81 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+
+  bool _isEmailNotConfirmed(AuthException error) {
+    final message = error.message.toLowerCase();
+    return error.code == 'email_not_confirmed' ||
+        message.contains('email not confirmed') ||
+        message.contains('not confirmed');
+  }
+
+  bool _isRateLimited(AuthException error) {
+    final message = error.message.toLowerCase();
+    return (error.code ?? '').contains('rate_limit') ||
+        message.contains('rate limit') ||
+        message.contains('too many') ||
+        message.contains('wait') && message.contains('second');
+  }
+
+  void _openVerifyScreen(String email) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EmailVerificationScreen(email: email),
+      ),
+    );
+  }
+
+  Future<void> _resendVerification() async {
+    final email = _emailController.text.trim().toLowerCase();
+    if (email.isEmpty) return;
+    setState(() {
+      _isResending = true;
+    });
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: email,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Verification email sent again. Check your inbox, '
+            'click the link, then log in here.',
+          ),
+        ),
+      );
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isRateLimited(error)
+                ? 'Too many emails just now. Wait a minute, '
+                    'then tap Resend again.'
+                : error.message,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not resend just now. Try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResending = false;
+        });
+      }
+    }
+  }
+
   Future<void> _handleLogin() async {
-    final email = _emailController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
     final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
@@ -43,6 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() {
       _isLoading = true;
+      _needsVerification = false;
     });
 
     try {
@@ -69,9 +146,38 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } on AuthException catch (error) {
       if (!mounted) return;
+      if (_isEmailNotConfirmed(error)) {
+        // Account exists but the email link was never confirmed.
+        // Do not dead-end on "invalid credentials": show the
+        // resend panel here and open the Verify screen, where
+        // Resend works with the email already filled in.
+        setState(() {
+          _needsVerification = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Your email is not verified yet. Resend the '
+              'verification email, click the link, then log in.',
+            ),
+          ),
+        );
+        _openVerifyScreen(email);
+        return;
+      }
+      final message = error.message.toLowerCase();
+      final isInvalidCredentials =
+          error.code == 'invalid_credentials' ||
+              message.contains('invalid login credentials') ||
+              message.contains('invalid credentials');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.message),
+          content: Text(
+            isInvalidCredentials
+                ? 'Email or password is incorrect. Check both '
+                    'and try again.'
+                : error.message,
+          ),
         ),
       );
     } catch (error) {
@@ -289,6 +395,77 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+
+
+                    if (_needsVerification) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryOrange
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Email not verified yet',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Click the link in your verification '
+                              'email, then log in here. No email? '
+                              'Resend it below.',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                TextButton(
+                                  onPressed: _isResending
+                                      ? null
+                                      : _resendVerification,
+                                  child: Text(
+                                    _isResending
+                                        ? 'Sending...'
+                                        : 'Resend verification email',
+                                    style: const TextStyle(
+                                      color: AppColors.primaryOrange,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => _openVerifyScreen(
+                                    _emailController.text
+                                        .trim()
+                                        .toLowerCase(),
+                                  ),
+                                  child: const Text(
+                                    'Open verify screen',
+                                    style: TextStyle(
+                                      color: AppColors.primaryOrange,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
 
                     // Login button
                     SizedBox(

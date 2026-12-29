@@ -52,10 +52,19 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       );
     } on AuthException catch (error) {
       if (!mounted) return;
-
+      final message = error.message.toLowerCase();
+      final rateLimited = (error.code ?? '').contains('rate_limit') ||
+          message.contains('rate limit') ||
+          message.contains('too many') ||
+          (message.contains('wait') && message.contains('second'));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error.message),
+          content: Text(
+            rateLimited
+                ? 'Too many emails just now. Wait a minute, '
+                    'then tap Resend again.'
+                : error.message,
+          ),
         ),
       );
     } catch (error) {
@@ -91,7 +100,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           const SnackBar(
             content: Text(
               'Not verified yet. Open the link in your email, '
-              'then tap this again.',
+              'then go back and log in.',
             ),
           ),
         );
@@ -104,11 +113,22 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     } catch (e) {
       debugPrint('Could not check email verification: $e');
       if (!mounted) return;
+      // No session (came here from login/register): clicking the
+      // email link confirms the account in Supabase even if the
+      // localhost redirect page cannot load on a phone. The way
+      // in is back to login, not this button.
+      final noSession =
+          Supabase.instance.client.auth.currentUser == null;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Could not check verification yet. '
-            'Open the email link, then try again.',
+            noSession
+                ? 'If you have clicked the email link, tap '
+                    'Back to login and sign in. The link may '
+                    'show an error page on a phone, but it '
+                    'still verifies you.'
+                : 'Could not check verification yet. '
+                    'Open the email link, then try again.',
           ),
         ),
       );
@@ -173,8 +193,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'We have sent a verification link to your email address. Please check your inbox and confirm your account to continue.',
+              Text(
+                widget.email == null
+                    ? 'We have sent a verification link to your email address. Please check your inbox and confirm your account to continue.'
+                    : 'We have sent a verification link to ${widget.email}. Check that inbox, click the link, then go back and log in.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: AppColors.textSecondary,
@@ -234,6 +256,29 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                ),
+              ),
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else {
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) => const AuthGate(),
+                            ),
+                            (route) => false,
+                          );
+                        }
+                      },
+                child: const Text(
+                  'Back to login',
+                  style: TextStyle(
+                    color: AppColors.orangeSoft,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               TextButton(

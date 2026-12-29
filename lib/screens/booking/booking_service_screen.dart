@@ -19,7 +19,7 @@ class BookingServiceScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.cream),
+          icon: const Icon(Icons.arrow_back, color: AppColors.orangeSoft),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text('Book a Session with Sharon',

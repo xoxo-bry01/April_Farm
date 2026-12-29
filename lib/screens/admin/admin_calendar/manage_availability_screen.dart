@@ -232,7 +232,7 @@ class _ManageAvailabilityScreenState extends State<ManageAvailabilityScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(color: AppColors.orangeSoft),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -252,7 +252,7 @@ class _ManageAvailabilityScreenState extends State<ManageAvailabilityScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.chevron_left,
-                        color: AppColors.textPrimary),
+                        color: AppColors.orangeSoft),
                     onPressed: () => _changeDate(
                         _selectedDate.subtract(const Duration(days: 1))),
                   ),

@@ -19,7 +19,7 @@ class EditOfferScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: const Icon(Icons.arrow_back, color: AppColors.orangeSoft),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(

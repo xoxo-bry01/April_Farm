@@ -6,20 +6,17 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
-import '../notifications/notifications_screen.dart';
-import 'about_screen.dart';
-import 'account_settings_screen.dart';
 import 'edit_profile_screen.dart';
-import 'help_support_screen.dart';
-import 'logout_confirm_screen.dart';
 import 'my_horses_screen.dart';
+import '../livery/my_livery_screen.dart';
+import '../my_bookings/my_bookings_screen.dart';
 import 'payment_methods_screen.dart';
-import 'permissions_screen.dart';
-import 'privacy_policy_screen.dart';
-import 'terms_of_service_screen.dart';
 
-/// Your profile, matching Bryanna's design: serif name, gradient
-/// initials or uploaded photo, APRIL FARM RIDER pill, settings rows.
+/// Your profile: personal things only (photo, name, horses,
+/// bookings, livery, payment methods). System stuff such as
+/// notifications, account settings, permissions, help, terms,
+/// privacy and log out lives ONLY in Settings
+/// (system_settings_screen.dart), so nothing is duplicated.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -139,6 +136,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
                 children: [
+                  // Clear way out: profile is opened from the top
+                  // avatar on Home, so it needs a
+                  // visible back button, soft orange on peach.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      color: AppColors.peachTint,
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        tooltip: 'Back',
+                        icon: const Icon(Icons.arrow_back,
+                            color: AppColors.orangeSoft),
+                        onPressed: () {
+                          if (Navigator.canPop(context)) {
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const Text('MAKE YOURSELF AT HOME',
                       style: TextStyle(
                           color: AppColors.orangeSoft,
@@ -266,51 +284,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _row(Icons.fence_outlined, 'My Horses',
                           const MyHorsesScreen()),
                       const Divider(height: 1, color: Colors.white10),
+                      _row(Icons.calendar_month_outlined, 'My Bookings',
+                          const MyBookingsScreen()),
+                      const Divider(height: 1, color: Colors.white10),
+                      _row(Icons.home_work_outlined, 'My Livery',
+                          const MyLiveryScreen()),
+                      const Divider(height: 1, color: Colors.white10),
                       _row(Icons.credit_card_outlined, 'Payment Methods',
                           const PaymentMethodsScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.notifications_outlined, 'Notifications',
-                          const NotificationsScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.settings_outlined, 'Account Settings',
-                          const AccountSettingsScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.lock_outline, 'Permissions',
-                          const PermissionsScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.help_outline, 'Help & Support',
-                          const HelpSupportScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.info_outline, 'About', const AboutScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.description_outlined, 'Terms',
-                          const TermsOfServiceScreen()),
-                      const Divider(height: 1, color: Colors.white10),
-                      _row(Icons.shield_outlined, 'Privacy',
-                          const PrivacyPolicyScreen()),
                     ]),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => const LogoutConfirmScreen())),
-                      icon: const Icon(Icons.logout, size: 18),
-                      label: const Text('Log Out'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.orangeSoft,
-                        backgroundColor: AppColors.peachTint,
-                        side: BorderSide(
-                            color:
-                                AppColors.orangeSoft.withValues(alpha: 0.4)),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18)),
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                      ),
-                    ),
                   ),
                   const SizedBox(height: 28),
                   Text('A P R I L   F A R M',

@@ -147,7 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back,
-            color: AppColors.textPrimary,
+            color: AppColors.orangeSoft,
           ),
           onPressed: () => Navigator.pop(context),
         ),

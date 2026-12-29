@@ -56,7 +56,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(color: AppColors.orangeSoft),
         title: const Text(
           'Notification',
           style: TextStyle(

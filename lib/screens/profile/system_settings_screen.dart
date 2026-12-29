@@ -9,7 +9,6 @@ import 'help_support_screen.dart';
 import 'logout_confirm_screen.dart';
 import 'permissions_screen.dart';
 import 'privacy_policy_screen.dart';
-import 'profile_screen.dart';
 import 'terms_of_service_screen.dart';
 
 /// System settings for the customer app.
@@ -270,68 +269,11 @@ class _SystemSettingsScreenState extends State<SystemSettingsScreen> {
                 const SizedBox(height: 4),
                 const Text(
                     'Notifications, account and app preferences. '
-                    'Your photo and horses live in your profile.',
+                    'Your photo, horses and bookings live in your profile, '
+                    'tap your avatar on Home to open it.',
                     style: TextStyle(
                         color: AppColors.textSecondary, fontSize: 13)),
                 const SizedBox(height: 24),
-
-                // Profile shortcut, clearly separate from settings.
-                InkWell(
-                  onTap: () => _open(const ProfileScreen()),
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF3A2A1E),
-                          Color(0xFF232B25),
-                          Color(0xFF1E3328),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                          color: AppColors.orangeSoft
-                              .withValues(alpha: 0.25)),
-                    ),
-                    child: Row(children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: AppColors.warmSunset,
-                        ),
-                        child: const Icon(Icons.person_outline,
-                            color: Color(0xFF2B1A0E), size: 26),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Your profile',
-                                style: GoogleFonts.fraunces(
-                                    color: AppColors.cream,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w600)),
-                            const SizedBox(height: 2),
-                            const Text(
-                                'Photo, name, horses and payment methods',
-                                style: TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12)),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_outward,
-                          color: AppColors.orangeSoft, size: 20),
-                    ]),
-                  ),
-                ),
-                const SizedBox(height: 28),
 
                 _sectionTitle('Notifications'),
                 if (_loadError != null) ...[

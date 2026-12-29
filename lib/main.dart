@@ -32,7 +32,25 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'April Farm',
-      theme: ThemeData(scaffoldBackgroundColor: AppColors.background),
+      theme: ThemeData(
+        scaffoldBackgroundColor: AppColors.background,
+        // Back arrows everywhere (customer + admin): soft orange on the
+        // dark background, never the default black that blends in.
+        // Screens with an explicit leading arrow use the same colour;
+        // the horse photo header keeps a white arrow over the image.
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.cream,
+          elevation: 0,
+          iconTheme: IconThemeData(color: AppColors.orangeSoft),
+          actionsIconTheme: IconThemeData(color: AppColors.orangeSoft),
+          titleTextStyle: TextStyle(
+            color: AppColors.cream,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       home: const AuthGate(),
     );
   }

@@ -210,7 +210,7 @@ class _BlockCustomHoursScreenState extends State<BlockCustomHoursScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(color: AppColors.orangeSoft),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),

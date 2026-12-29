@@ -89,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: AppColors.background,
         elevation: 0,
         iconTheme: const IconThemeData(
-          color: AppColors.textPrimary,
+          color: AppColors.orangeSoft,
         ),
         title: const Text(
           'Forgot Password',

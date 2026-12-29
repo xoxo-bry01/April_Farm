@@ -4,7 +4,7 @@ import 'home/home_screen.dart';
 import 'my_bookings/my_bookings_screen.dart';
 import 'messages/messages_screen.dart';
 import 'profile/my_horses_screen.dart';
-import 'profile/profile_screen.dart';
+import 'profile/system_settings_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -21,7 +21,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     const MyBookingsScreen(),
     const MyHorsesScreen(),
     const MessagesScreen(),
-    const ProfileScreen(),
+    // Bottom Settings is system settings. Your Profile is opened
+    // from the top avatar on Home, not from this tab.
+    const SystemSettingsScreen(),
   ];
 
   @override

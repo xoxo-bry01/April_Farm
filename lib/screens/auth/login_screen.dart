@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_colours.dart';
 import '../../app_logo.dart';
-import '../main_navigation_screen.dart';
-import '../admin/admin_navigation_screen.dart';
+import 'auth_gate.dart';
 import 'forgot_password_screen.dart';
 import 'legal_screen.dart';
 import 'register_screen.dart';
-
-// The UserTypeID of "Admin" in tblUserType.
-const String _adminUserTypeId = '2d8f2149-ebc6-4f37-8779-fa989d3b71f9';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,24 +54,16 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (response.user != null) {
-        // Look up this user's role so admins go to the admin side.
-        final profile = await Supabase.instance.client
-            .from('tblUser')
-            .select('UserTypeID')
-            .eq('UserID', response.user!.id)
-            .maybeSingle();
-
-        if (!mounted) return;
-
-        final isAdmin =
-            profile != null && profile['UserTypeID'] == _adminUserTypeId;
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => isAdmin
-                ? const AdminNavigationScreen()
-                : const MainNavigationScreen(),
+        // AuthGate checks verified email + known Admin/Customer
+        // role before letting anyone in. No silent fallback.
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AuthGate()),
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Login did not return an account. Try again.'),
           ),
         );
       }

@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_colours.dart';
+import 'auth_gate.dart';
 import 'onboarding_screen.dart';
 
 class EmailVerificationScreen extends StatefulWidget {
-  const EmailVerificationScreen({super.key});
+  const EmailVerificationScreen({super.key, this.email});
+
+  /// Passed from Register/AuthGate because a brand-new signup may
+  /// not have a session yet, so currentUser can be null.
+  final String? email;
 
   @override
   State<EmailVerificationScreen> createState() =>
@@ -16,7 +21,8 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   bool _isLoading = false;
 
   Future<void> _resendEmail() async {
-    final email = Supabase.instance.client.auth.currentUser?.email;
+    final email = widget.email ??
+        Supabase.instance.client.auth.currentUser?.email;
 
     if (email == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,11 +75,53 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     }
   }
 
-  void _proceedToOnboarding() {
+  /// "I have verified" must actually check. Refresh the session
+  /// and only continue when Supabase says the email is confirmed;
+  /// AuthGate then still checks the account role.
+  Future<void> _proceedToOnboarding() async {
+    setState(() => _isLoading = true);
+    try {
+      final response =
+          await Supabase.instance.client.auth.refreshSession();
+      final user = response.user ??
+          Supabase.instance.client.auth.currentUser;
+      if (!mounted) return;
+      if (user == null || user.emailConfirmedAt == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Not verified yet. Open the link in your email, '
+              'then tap this again.',
+            ),
+          ),
+        );
+        return;
+      }
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      debugPrint('Could not check email verification: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not check verification yet. '
+            'Open the email link, then try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _logOut() async {
+    await Supabase.instance.client.auth.signOut();
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => const OnboardingScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AuthGate()),
       (route) => false,
     );
   }
@@ -186,6 +234,16 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                ),
+              ),
+              TextButton(
+                onPressed: _isLoading ? null : _logOut,
+                child: const Text(
+                  'Log out',
+                  style: TextStyle(
+                    color: AppColors.orangeSoft,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

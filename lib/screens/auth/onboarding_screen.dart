@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_colours.dart';
-import '../main_navigation_screen.dart';
+import 'auth_gate.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -38,7 +38,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _finishOnboarding() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => const MainNavigationScreen(),
+        builder: (_) => const AuthGate(),
       ),
       (route) => false,
     );

@@ -108,7 +108,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => const EmailVerificationScreen(),
+            builder: (context) => EmailVerificationScreen(
+              email: _emailController.text.trim(),
+            ),
           ),
         );
       }

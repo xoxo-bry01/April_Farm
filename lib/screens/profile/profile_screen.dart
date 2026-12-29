@@ -124,38 +124,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Obvious way out, shown even while the profile is loading.
+  /// Solid orange pill with a white arrow and the word Back, so
+  /// it cannot blend into the dark background.
+  Widget _backButton() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Material(
+        color: AppColors.primaryOrange,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () {
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            }
+          },
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Back',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: _loading
-            ? const Center(
-                child:
-                    CircularProgressIndicator(color: AppColors.orangeSoft))
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Clear way out: profile is opened from the top
-                  // avatar on Home, so it needs a
-                  // visible back button, soft orange on peach.
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Material(
-                      color: AppColors.peachTint,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: 'Back',
-                        icon: const Icon(Icons.arrow_back,
-                            color: AppColors.orangeSoft),
-                        onPressed: () {
-                          if (Navigator.canPop(context)) {
-                            Navigator.pop(context);
-                          }
-                        },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                    child: _backButton(),
+                  ),
+                  const Expanded(
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.orangeSoft,
                       ),
                     ),
                   ),
+                ],
+              )
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                children: [
+                  _backButton(),
                   const SizedBox(height: 16),
                   const Text('MAKE YOURSELF AT HOME',
                       style: TextStyle(

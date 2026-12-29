@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app_colours.dart';
-import '../admin_navigation_screen.dart';
+import '../../auth/auth_gate.dart';
 
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key});
@@ -52,11 +52,33 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       if (!mounted) return;
 
       if (response.user != null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const AdminNavigationScreen(),
-          ),
+        // Signing in is not enough for the admin side: the
+        // account must have the Admin role in tblUser.
+        final profile = await Supabase.instance.client
+            .from('tblUser')
+            .select('UserTypeID')
+            .eq('UserID', response.user!.id)
+            .maybeSingle();
+        if (!mounted) return;
+        final isAdmin =
+            profile != null &&
+            profile['UserTypeID']?.toString() == adminUserTypeId &&
+            response.user!.emailConfirmedAt != null;
+        if (!isAdmin) {
+          await Supabase.instance.client.auth.signOut();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'This account does not have admin access.',
+              ),
+            ),
+          );
+          return;
+        }
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AuthGate()),
+          (route) => false,
         );
       }
     } on AuthException catch (error) {

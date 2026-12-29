@@ -44,9 +44,8 @@ class Booking {
     this.sessionOrEventTime,
   });
 
-  /// Title shown in lists. Falls back to a generic title when the booking
-  /// is not linked to a session or event yet (no session/event rows exist
-  /// in Supabase at the moment, so this is the common case for now).
+  /// Title shown in lists. Falls back to a generic title only for old
+  /// unlinked rows; new bookings must link a session or event.
   String get displayTitle => sessionOrEventName ?? 'April Farm Booking';
 
   /// Factory constructor to convert a tblBooking row safely.

@@ -38,12 +38,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // Minimum account age guard. April Farm's real age policy for
+  // bookings/livery is Sharon's decision (16/18 may be required);
+  // 13 is only a floor so a child account cannot be created by
+  // accident. Confirm the real policy with Sharon.
+  static const int _minimumAge = 13;
+  static const int _maximumAge = 120;
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// Returns the number in +44 form, or null when it is not a valid
+  /// UK mobile. Accepts 07xxxxxxxxx (11 digits) or +44 7xxxxxxxxx,
+  /// spaces/dashes/brackets allowed. Rejects just "+44" and short
+  /// or landline numbers.
+  String? _normalisedUkMobile(String raw) {
+    final compact = raw.replaceAll(RegExp(r'[\s\-()]'), '');
+    final match =
+        RegExp(r'^(?:\+44|0044|0)(7\d{9})$').firstMatch(compact);
+    if (match == null) return null;
+    return '+44${match.group(1)}';
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(
+      r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$",
+    ).hasMatch(email);
+  }
+
+  /// Error message for the date of birth, or null when acceptable.
+  String? _dobError(DateTime? dob) {
+    if (dob == null) return 'Please choose your date of birth.';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (dob.isAfter(today)) {
+      return 'Date of birth cannot be in the future.';
+    }
+    var age = today.year - dob.year;
+    if (today.month < dob.month ||
+        (today.month == dob.month && today.day < dob.day)) {
+      age--;
+    }
+    if (age > _maximumAge) {
+      return 'Please check your date of birth.';
+    }
+    if (age < _minimumAge) {
+      return 'You must be at least $_minimumAge to create an account. '
+          'Please ask a parent or guardian to contact April Farm.';
+    }
+    return null;
+  }
+
   Future<void> _selectDateOfBirth(BuildContext context) async {
+    final now = DateTime.now();
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2000),
-      firstDate: DateTime(1920),
-      lastDate: DateTime.now(),
+      initialDate: DateTime(now.year - 25),
+      firstDate: DateTime(now.year - _maximumAge),
+      // Picker cannot select an under-age or future date; the
+      // submit-time check below still guards typed/old values.
+      lastDate: DateTime(now.year - _minimumAge, now.month, now.day),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -71,17 +128,48 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
-    // Check that all fields have been completed
-    if (_firstNameController.text.trim().isEmpty ||
-        _lastNameController.text.trim().isEmpty ||
+    final firstName = _firstNameController.text.trim();
+    final lastName = _lastNameController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    final password = _passwordController.text;
+    final dob = DateTime.tryParse(_dobController.text.trim());
+
+    if (firstName.isEmpty ||
+        lastName.isEmpty ||
         _phoneController.text.trim().isEmpty ||
         _dobController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please fill in all fields.'),
-        ),
+        email.isEmpty ||
+        password.isEmpty) {
+      _showError('Please fill in all fields.');
+      return;
+    }
+    if (firstName.length < 2 || lastName.length < 2) {
+      _showError('Please enter your full first and last name.');
+      return;
+    }
+    final phone = _normalisedUkMobile(_phoneController.text);
+    if (phone == null) {
+      _showError(
+        'Enter a valid UK mobile number, like 07123 456789 '
+        'or +44 7123 456789.',
+      );
+      return;
+    }
+    final dobError = _dobError(dob);
+    if (dobError != null) {
+      _showError(dobError);
+      return;
+    }
+    if (!_isValidEmail(email)) {
+      _showError('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 8 ||
+        !RegExp(r'[A-Za-z]').hasMatch(password) ||
+        !RegExp(r'\d').hasMatch(password)) {
+      _showError(
+        'Password must be at least 8 characters and include '
+        'a letter and a number.',
       );
       return;
     }
@@ -91,29 +179,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
+      // With Confirm email ON in Supabase this returns a user but
+      // NO session: the account cannot sign in until the email
+      // link is clicked. Profile/role rows are never created by
+      // this screen, and AuthGate blocks unverified users anyway.
       final response = await Supabase.instance.client.auth.signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+        email: email,
+        password: password,
         data: {
-          'first_name': _firstNameController.text.trim(),
-          'surname': _lastNameController.text.trim(),
-          'telephone': _phoneController.text.trim(),
+          'first_name': firstName,
+          'surname': lastName,
+          'telephone': phone,
           'date_of_birth': _dobController.text.trim(),
         },
       );
 
       if (!mounted) return;
 
-      if (response.user != null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => EmailVerificationScreen(
-              email: _emailController.text.trim(),
-            ),
-          ),
-        );
+      final user = response.user;
+      if (user == null) {
+        _showError('Could not create your account. Please try again.');
+        return;
       }
+      // Supabase returns an obfuscated user with no identities
+      // when the email is already registered (Confirm email ON).
+      if ((user.identities ?? const []).isEmpty) {
+        _showError(
+          'An account with this email may already exist. '
+          'Try logging in, or resend the verification email.',
+        );
+        return;
+      }
+      // Defence in depth: if Confirm email is ever switched off
+      // again, signUp would hand back a live session. Never let
+      // registration land signed-in; the verify screen is next.
+      if (response.session != null) {
+        await Supabase.instance.client.auth.signOut();
+        if (!mounted) return;
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EmailVerificationScreen(email: email),
+        ),
+      );
     } on AuthException catch (error) {
       if (!mounted) return;
 
@@ -222,8 +331,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   color: AppColors.textPrimary,
                 ),
                 decoration: _buildInputDecoration(
-                  label: 'Phone Number',
+                  label: 'UK Mobile Number',
                   icon: Icons.phone_outlined,
+                  hint: '07123 456789',
                 ),
               ),
 
@@ -268,7 +378,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   color: AppColors.textPrimary,
                 ),
                 decoration: _buildInputDecoration(
-                  label: 'Password',
+                  label: 'Password (8+ chars, letter + number)',
                   icon: Icons.lock_outline,
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -332,9 +442,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required String label,
     required IconData icon,
     Widget? suffixIcon,
+    String? hint,
   }) {
     return InputDecoration(
       labelText: label,
+      hintText: hint,
+      hintStyle: const TextStyle(color: AppColors.textSecondary),
       labelStyle: const TextStyle(
         color: AppColors.textSecondary,
       ),

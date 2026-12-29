@@ -83,6 +83,8 @@ class _AddBookingScreenState extends State<AddBookingScreen> {
     try {
       await Supabase.instance.client.from('tblBooking').insert({
         'UserID': user.id,
+        // Explicit null: manual bookings link an event, not a session.
+        'SessionID': null,
         'EventID': _selectedEventId,
         'NumberOfPeople': _numberOfPeople,
         'Status': 'Confirmed',
